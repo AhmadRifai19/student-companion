@@ -1139,31 +1139,66 @@ class _TimelineClass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 18),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 64, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(time, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: darkText)),
-        const SizedBox(height: 5),
-        Text(end, style: const TextStyle(fontSize: 10, color: mutedText)),
-      ])),
-      Container(width: 10, height: 10, margin: const EdgeInsets.only(top: 3), decoration: const BoxDecoration(color: green, shape: BoxShape.circle)),
-      const SizedBox(width: 12),
-      Expanded(child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .035), blurRadius: 12, offset: const Offset(0, 4))]),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
-          const SizedBox(height: 10),
-          Row(children: [const Icon(Icons.location_on_outlined, size: 14, color: mutedText), const SizedBox(width: 5), Text(room, style: const TextStyle(fontSize: 11, color: mutedText))]),
-          const SizedBox(height: 7),
-          Row(children: [const Icon(Icons.person_outline, size: 14, color: mutedText), const SizedBox(width: 5), Expanded(child: Text(lecturer, style: const TextStyle(fontSize: 11, color: mutedText)))]),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, children: [
-            _SmallAction(icon: Icons.sticky_note_2_outlined, label: 'Catatan'),
-            _SmallAction(icon: Icons.link, label: 'Link Drive'),
+    child: IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 64,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(time, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: darkText)),
+            const SizedBox(height: 5),
+            Text(end, style: const TextStyle(fontSize: 10, color: mutedText)),
           ]),
-        ]),
-      )),
-    ]),
+        ),
+        SizedBox(
+          width: 10,
+          child: Column(children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: const Color(0xFF457B9D),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [BoxShadow(color: const Color(0xFF457B9D).withValues(alpha: .18), blurRadius: 0, spreadRadius: 2)],
+              ),
+            ),
+            Expanded(child: Container(width: 2, color: const Color(0xFFC7DDE8))),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: cardWhite,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: softBorder.withValues(alpha: .65)),
+              boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha: .045), blurRadius: 14, offset: const Offset(0, 5))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText)),
+              const SizedBox(height: 12),
+              Row(children: [
+                const Icon(Icons.location_on_outlined, size: 15, color: mutedText),
+                const SizedBox(width: 6),
+                Expanded(child: Text(room, style: const TextStyle(fontSize: 11, color: mutedText))),
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
+                const Icon(Icons.person_outline, size: 15, color: mutedText),
+                const SizedBox(width: 6),
+                Expanded(child: Text(lecturer, style: const TextStyle(fontSize: 11, color: mutedText))),
+              ]),
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: const [
+                _SmallAction(icon: Icons.sticky_note_2_outlined, label: 'Catatan'),
+                _SmallAction(icon: Icons.link, label: 'Link Drive'),
+              ]),
+            ]),
+          ),
+        ),
+      ]),
+    ),
   );
 }
 
