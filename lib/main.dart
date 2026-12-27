@@ -534,66 +534,150 @@ class SchedulePage extends StatefulWidget {
 class _SchedulePageState extends State<SchedulePage> {
   int selectedDay = 0;
   final days = const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  final dayNames = const ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  final dates = const ['28', '29', '30', '31', '01', '02'];
+  final monthNames = const ['Desember', 'Desember', 'Desember', 'Desember', 'Januari', 'Januari'];
+
+  final Map<int, List<_ClassData>> schedule = {
+    0: const [
+      _ClassData('08:00', '10:30', 'Pemrograman Mobile', 'Lab 217', 'Dr. Rina Wulandari'),
+      _ClassData('11:00', '12:40', 'Basis Data', 'Ruang 302', 'Dr. Bima Pratama'),
+      _ClassData('14:00', '15:40', 'Interaksi Manusia & Komputer', 'Ruang 204', 'Nadia Putri, M.Kom.'),
+    ],
+  };
+
+  Future<void> _showAddClassDialog() async {
+    final titleController = TextEditingController();
+    final roomController = TextEditingController();
+    final lecturerController = TextEditingController();
+    final startController = TextEditingController(text: '08:00');
+    final endController = TextEditingController(text: '09:40');
+
+    final result = await showDialog<_ClassData>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Tambah jadwal', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _DialogField(controller: titleController, label: 'Nama mata kuliah'),
+            _DialogField(controller: roomController, label: 'Ruangan'),
+            _DialogField(controller: lecturerController, label: 'Nama dosen'),
+            Row(children: [
+              Expanded(child: _DialogField(controller: startController, label: 'Mulai (JJ:MM)')),
+              const SizedBox(width: 10),
+              Expanded(child: _DialogField(controller: endController, label: 'Selesai (JJ:MM)')),
+            ]),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: green),
+            onPressed: () {
+              if (titleController.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, _ClassData(
+                startController.text.trim(), endController.text.trim(),
+                titleController.text.trim(), roomController.text.trim().isEmpty ? 'Belum ditentukan' : roomController.text.trim(),
+                lecturerController.text.trim().isEmpty ? 'Dosen belum ditentukan' : lecturerController.text.trim(),
+              ));
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && mounted) {
+      setState(() => schedule.putIfAbsent(selectedDay, () => []).add(result));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil ditambahkan.')));
+    }
+    titleController.dispose();
+    roomController.dispose();
+    lecturerController.dispose();
+    startController.dispose();
+    endController.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final classes = schedule[selectedDay] ?? const <_ClassData>[];
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+        padding: const EdgeInsets.fromLTRB(19, 8, 19, 110),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Jadwal Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
-                  SizedBox(height: 5),
-                  Text('Rencanakan hari kuliahmu', style: TextStyle(fontSize: 12, color: mutedText)),
-                ]),
+          SizedBox(
+            height: 52,
+            child: Row(children: [
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Jadwal Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
+                SizedBox(height: 5),
+                Text('Rencanakan hari kuliahmu', style: TextStyle(fontSize: 12, color: mutedText)),
+              ])),
+              _CircleButton(icon: Icons.add, onTap: _showAddClassDialog),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(days.length, (index) {
+            final active = selectedDay == index;
+            return GestureDetector(
+              onTap: () => setState(() => selectedDay = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 55, height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: active ? green : cardWhite, borderRadius: BorderRadius.circular(20)),
+                child: Text(days[index], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : mutedText)),
               ),
-              _CircleButton(icon: Icons.add, onTap: () {}),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(days.length, (index) {
-              final active = selectedDay == index;
-              return GestureDetector(
-                onTap: () => setState(() => selectedDay = index),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: 55,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: active ? green : cardWhite,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(days[index], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : mutedText)),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 25),
-          Row(
-            children: [
-              const Text('Senin, 28 Desember', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: darkText)),
-              const Spacer(),
-              Text(selectedDay == 0 ? '3 kelas' : 'Tidak ada kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (selectedDay == 0) ...[
-            const _TimelineClass(time: '08:00', end: '10:30', title: 'Pemrograman Mobile', room: 'Lab 217', lecturer: 'Dr. Rina Wulandari'),
-            const _TimelineClass(time: '11:00', end: '12:40', title: 'Basis Data', room: 'Ruang 302', lecturer: 'Dr. Bima Pratama'),
-            const _TimelineClass(time: '14:00', end: '15:40', title: 'Interaksi Manusia & Komputer', room: 'Ruang 204', lecturer: 'Nadia Putri, M.Kom.'),
-          ] else
-            const _EmptyState(title: 'Tidak ada jadwal', subtitle: 'Belum ada kelas yang tercatat untuk hari ini.', icon: Icons.event_available_outlined),
+            );
+          })),
+          const SizedBox(height: 24),
+          Row(children: [
+            Expanded(child: Text('${dayNames[selectedDay]}, ${dates[selectedDay]} ${monthNames[selectedDay]}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkText))),
+            Text('${classes.length} kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
+          ]),
+          const SizedBox(height: 17),
+          if (classes.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 55),
+              child: _EmptyState(title: 'Tidak ada jadwal', subtitle: 'Belum ada kelas yang tercatat untuk hari ini. Tekan tombol + untuk menambahkan jadwal.', icon: Icons.event_available_outlined),
+            )
+          else
+            ...classes.map((item) => _TimelineClass(
+              time: item.start, end: item.end, title: item.title,
+              room: item.room, lecturer: item.lecturer,
+            )),
         ],
       ),
     );
   }
+}
+
+class _ClassData {
+  final String start, end, title, room, lecturer;
+  const _ClassData(this.start, this.end, this.title, this.room, this.lecturer);
+}
+
+class _DialogField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+  const _DialogField({required this.controller, required this.label});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        filled: true,
+        fillColor: pageBg,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none),
+      ),
+    ),
+  );
 }
 
 class TasksPage extends StatefulWidget {
