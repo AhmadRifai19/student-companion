@@ -1,1057 +1,1080 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'screens/splash_screen.dart';
 
-// ─── Design tokens from Figma ─────────────────────────────────────
-const cPrimary   = Color(0xFF2D6A4F);
-const cPrimaryDk = Color(0xFF1B2E25);
-const cBg        = Color(0xFFF2F7F5);
-const cSurface   = Color(0xFFFFFFFF);
-const cText      = Color(0xFF1B2E25);
-const cMuted     = Color(0xFF64746C);
-const cBorder    = Color(0xFFE2EAE6);
-const cSuccess   = Color(0xFF3D8B5F);
-const cSuccessBg = Color(0xFFD7F2E1);
-const cAmber     = Color(0xFFA66B0F);
-const cAmberBg   = Color(0xFFFDF1D9);
-const cRed       = Color(0xFFE05252);
-const cRedBg     = Color(0xFFFBDFDF);
-const cBlue      = Color(0xFF3E6B8F);
-const cBlueBg    = Color(0xFFE5F0FA);
-const cSoft      = Color(0xFFF6FAF8);
-const cShadow    = Color(0x0A1B2E25);
+void main() => runApp(const StudentCompanionApp());
 
-void main() => runApp(const MyApp());
+const Color pageBg = Color(0xFFF2F7F5);
+const Color darkText = Color(0xFF1B2E25);
+const Color mutedText = Color(0xFF53665D);
+const Color green = Color(0xFF2D6A4F);
+const Color lightGreen = Color(0xFFD8F3DC);
+const Color cardWhite = Colors.white;
+const Color softBorder = Color(0xFFE2EAE6);
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class StudentCompanionApp extends StatelessWidget {
+  const StudentCompanionApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Student Companion',
       debugShowCheckedModeBanner: false,
+      title: 'Student Companion',
       theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: cBg,
-        colorScheme: ColorScheme(
-          brightness: Brightness.light,
-          primary: cPrimary,
-          onPrimary: cSurface,
-          secondary: cPrimary,
-          onSecondary: cSurface,
-          surface: cSurface,
-          onSurface: cText,
-          surfaceTint: cSoft,
-          onSurfaceVariant: cMuted,
-          error: cRed,
-          onError: cSurface,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: cBg,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: true,
-        ),
+        useMaterial3: false,
+        scaffoldBackgroundColor: pageBg,
+        fontFamily: 'Inter',
+        colorScheme: ColorScheme.fromSeed(seedColor: green),
       ),
-      home: const SplashWrapper(),
+      home: const MainNavigation(),
     );
   }
 }
 
-// ─── Splash wrapper ───────────────────────────────────────────────
-class SplashWrapper extends StatefulWidget {
-  const SplashWrapper({super.key});
+class MainNavigation extends StatefulWidget {
+  const MainNavigation({super.key});
+
   @override
-  State<SplashWrapper> createState() => _SplashWrapperState();
+  State<MainNavigation> createState() => _MainNavigationState();
 }
 
-class _SplashWrapperState extends State<SplashWrapper> {
-  bool _showSplash = true;
-  @override
-  Widget build(BuildContext context) {
-    if (_showSplash) {
-      return SplashScreen(onFinished: () => setState(() => _showSplash = false));
-    }
-    return const RootPage();
+class _MainNavigationState extends State<MainNavigation> {
+  int selectedIndex = 0;
+
+
+  void showSettings() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => const Padding(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Pengaturan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: darkText)),
+            SizedBox(height: 8),
+            Text('Atur aplikasi sesuai kebutuhanmu.', style: TextStyle(color: mutedText)),
+            SizedBox(height: 20),
+            ListTile(leading: Icon(Icons.cloud_sync_outlined, color: green), title: Text('Google Sheets')),
+            ListTile(leading: Icon(Icons.school_outlined, color: green), title: Text('Kelola Mata Kuliah')),
+            ListTile(leading: Icon(Icons.notifications_none, color: green), title: Text('Pengingat Notifikasi Tugas')),
+          ],
+        ),
+      ),
+    );
   }
-}
-
-// ─── Root page: bottom nav ────────────────────────────────────────
-class RootPage extends StatefulWidget {
-  const RootPage({super.key});
-  @override
-  State<RootPage> createState() => _RootPageState();
-}
-
-class _RootPageState extends State<RootPage> {
-  int _tab = 0;
-  static const _titles = ['Beranda', 'Jadwal', 'Tugas', 'Keuangan'];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: cBg,
-      appBar: AppBar(
-        title: Text(
-          _titles[_tab],
-          style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: cText),
+      body: IndexedStack(index: selectedIndex, children: [
+        HomePage(
+          onSettings: showSettings,
+          onFinance: () => setState(() => selectedIndex = 3),
+          onSchedule: () => setState(() => selectedIndex = 1),
+          onTasks: () => setState(() => selectedIndex = 2),
         ),
-        actions: [
-          if (_tab == 0)
-            _CircleIcon(icon: Icons.notifications_none, onTap: () {}),
-          if (_tab == 2)
-            _CircleIcon(icon: Icons.search, onTap: () {}),
-        ],
-      ),
-      body: IndexedStack(
-        index: _tab,
-        children: const [HomePage(), SchedulePage(), TasksPage(), FinancePage()],
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
-        backgroundColor: cSurface,
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: cPrimary,
-        unselectedItemColor: cMuted,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Beranda'),
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), label: 'Jadwal'),
-          BottomNavigationBarItem(icon: Icon(Icons.assignment_outlined), label: 'Tugas'),
-          BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Keuangan'),
-        ],
-      ),
-      floatingActionButton: (_tab == 1 || _tab == 2)
-          ? FloatingActionButton.extended(
-              onPressed: () {},
-              backgroundColor: cPrimary,
-              foregroundColor: cSurface,
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(_tab == 1 ? 'Jadwal' : 'Tugas'),
+        const SchedulePage(),
+        const TasksPage(),
+        const FinancePage(),
+      ]),
+      floatingActionButton: selectedIndex == 0 || selectedIndex == 2 || selectedIndex == 3
+          ? FloatingActionButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Aksi tambah bisa dihubungkan ke halaman form.')),
+              ),
+              backgroundColor: green,
+              elevation: 5,
+              child: const Icon(Icons.add, color: Colors.white, size: 26),
             )
           : null,
+      bottomNavigationBar: _BottomNavigation(
+        selectedIndex: selectedIndex,
+        onTap: (index) => setState(() => selectedIndex = index),
+      ),
     );
   }
 }
 
-// ─── Small helpers ────────────────────────────────────────────────
-Widget _CircleIcon({required IconData icon, required VoidCallback onTap}) {
-  return Padding(
-    padding: const EdgeInsets.all(8),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: cSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: cBorder, width: 1),
-        ),
-        child: Icon(icon, size: 18, color: cText),
-      ),
-    ),
-  );
-}
+class _BottomNavigation extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
 
-Widget _SectionHeader(String title, {String? action, VoidCallback? onAction}) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(title, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700, color: cText)),
-        if (action != null)
-          GestureDetector(
-            onTap: onAction,
-            child: Text(action,
-                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: cPrimary)),
-          ),
-      ],
-    ),
-  );
-}
+  const _BottomNavigation({required this.selectedIndex, required this.onTap});
 
-// ─── HOME ─────────────────────────────────────────────────────────
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  static const items = [
+    _NavItem('Beranda', Icons.home_rounded),
+    _NavItem('Jadwal', Icons.calendar_month_rounded),
+    _NavItem('Tugas', Icons.checklist_rounded),
+    _NavItem('Keuangan', Icons.account_balance_wallet_rounded),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.zero,
-      children: [
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+    return Container(
+      decoration: const BoxDecoration(
+        color: cardWhite,
+        border: Border(top: BorderSide(color: softBorder, width: 1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 68,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Halo, Ahmad',
-                      style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: cText)),
-                  const SizedBox(height: 4),
-                  Text('Senin, 28 Des 2026',
-                      style: GoogleFonts.inter(fontSize: 13, color: cMuted)),
-                ],
-              ),
-              _CircleIcon(icon: Icons.person_outline, onTap: () {}),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        _GreetingCard(),
-        const SizedBox(height: 16),
-        _ScheduleCard(),
-        const SizedBox(height: 16),
-        _FinanceCard(),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-}
-
-class _GreetingCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: cSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cBorder, width: 1),
-        boxShadow: [BoxShadow(color: cShadow, blurRadius: 16, offset: const Offset(0, 5))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Text('Ringkasan Hari Ini',
-                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: cText)),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                _GreetingStat(value: '3', label: 'Kelas', icon: Icons.school_outlined, color: cBlue, bg: cBlueBg),
-                const SizedBox(width: 8),
-                _GreetingStat(value: '5', label: 'Tugas', icon: Icons.assignment_outlined, color: cAmber, bg: cAmberBg),
-                const SizedBox(width: 8),
-                _GreetingStat(value: 'Rp 2.5jt', label: 'Transaksi', icon: Icons.account_balance_wallet_outlined, color: cSuccess, bg: cSuccessBg),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ModeButton(icon: Icons.money_outlined, label: 'Transaksi', filled: false),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ModeButton(icon: Icons.assignment_outlined, label: 'Tugas', filled: false),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ModeButton(icon: Icons.sticky_note_2_outlined, label: 'Catatan', filled: false),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ModeButton(icon: Icons.auto_awesome, label: 'AI', filled: true),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GreetingStat extends StatelessWidget {
-  final String value, label;
-  final IconData icon;
-  final Color color, bg;
-  const _GreetingStat({required this.value, required this.label, required this.icon, required this.color, required this.bg});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-        child: Column(
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(height: 6),
-            Text(value, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: cText)),
-            const SizedBox(height: 2),
-            Text(label, style: GoogleFonts.inter(fontSize: 10, color: cMuted)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool filled;
-  const _ModeButton({required this.icon, required this.label, required this.filled});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: filled ? cPrimary : cSurface,
-            borderRadius: BorderRadius.circular(14),
-            border: filled ? null : Border.all(color: cBorder, width: 1),
-          ),
-          child: Center(
-            child: Icon(icon, size: 18, color: filled ? cSurface : cPrimary),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 10,
-            fontWeight: filled ? FontWeight.w600 : FontWeight.w500,
-            color: filled ? cPrimary : cMuted,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ScheduleCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: cSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cBorder, width: 1),
-        boxShadow: [BoxShadow(color: cShadow, blurRadius: 16, offset: const Offset(0, 5))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Jadwal Hari Ini', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: cText)),
-                Text('3 Kelas', style: GoogleFonts.inter(fontSize: 12, color: cMuted)),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                _DayPill(active: true, label: 'Sen'),
-                _DayPill(active: false, label: 'Sel'),
-                _DayPill(active: false, label: 'Rab'),
-                _DayPill(active: false, label: 'Kam'),
-                _DayPill(active: false, label: 'Jum'),
-                _DayPill(active: false, label: 'Sab'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          _ScheduleItem(time: '08:00', title: 'Pemrograman Mobile', room: 'Lab 217 · Gedung F', color: cPrimary),
-          _ScheduleItem(time: '10:00', title: 'Basis Data', room: 'Ruang 301 · Gedung A', color: cPrimary),
-          _ScheduleItem(time: '13:00', title: 'Kalkulus II', room: 'Ruang 205 · Gedung A', color: cPrimary),
-        ],
-      ),
-    );
-  }
-}
-
-class _DayPill extends StatelessWidget {
-  final bool active;
-  final String label;
-  const _DayPill({required this.active, required this.label});
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Center(
-          child: Container(
-            height: 40,
-            decoration: BoxDecoration(
-              color: active ? cPrimary : cSoft,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Center(
-              child: Text(
-                label,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: active ? cSurface : cMuted,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ScheduleItem extends StatelessWidget {
-  final String time, title, room;
-  final Color color;
-  const _ScheduleItem({required this.time, required this.title, required this.room, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: Text(time,
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  )),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: cText,
-                    )),
-                const SizedBox(height: 2),
-                Text(room, style: GoogleFonts.inter(fontSize: 11, color: cMuted)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FinanceCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: cPrimary,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: cPrimary.withValues(alpha: 0.25), blurRadius: 24, offset: const Offset(0, 8))
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Keuangan', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: cSurface)),
-                Text('Desember', style: GoogleFonts.inter(fontSize: 11, color: cSurface.withValues(alpha: 0.6))),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Rp 850.000', style: GoogleFonts.inter(fontSize: 26, fontWeight: FontWeight.w700, color: cSurface)),
-                const SizedBox(height: 4),
-                Text('Pengeluaran bulan ini', style: GoogleFonts.inter(fontSize: 12, color: cSurface.withValues(alpha: 0.7))),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Container(
-              height: 6,
-              decoration: BoxDecoration(
-                color: cSurface.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                _FinTag(label: 'Belanja', amount: 'Rp 320.000', color: cSurface, bg: cSurface.withValues(alpha: 0.1)),
-                const SizedBox(width: 8),
-                _FinTag(label: 'Kuliah', amount: 'Rp 250.000', color: cSurface, bg: cSurface.withValues(alpha: 0.1)),
-                const SizedBox(width: 8),
-                _FinTag(label: 'Transport', amount: 'Rp 280.000', color: cSurface, bg: cSurface.withValues(alpha: 0.1)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
-    );
-  }
-}
-
-class _FinTag extends StatelessWidget {
-  final String label, amount;
-  final Color color, bg;
-  const _FinTag({required this.label, required this.amount, required this.color, required this.bg});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          children: [
-            Text(label, style: GoogleFonts.inter(fontSize: 10, color: color, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 2),
-            Text(amount, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── SCHEDULE PAGE ────────────────────────────────────────────────
-class SchedulePage extends StatelessWidget {
-  const SchedulePage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.zero,
-      children: [
-        const SizedBox(height: 8),
-        _SectionHeader('Jadwal Minggu Ini', action: 'Lihat Kalender'),
-        const SizedBox(height: 12),
-        _ScheduleWeek(),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-}
-
-class _ScheduleWeek extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        children: [
-          _WeekCard(day: 'Senin, 28 Des', color: cPrimary, items: [
-            WeekItem(time: '08:00', title: 'Pemrograman Mobile', room: 'Lab 217', lecturer: 'Dr. Rina Wulandari'),
-            WeekItem(time: '10:00', title: 'Basis Data', room: 'Ruang 301', lecturer: 'Bp. Andi Setiawan'),
-            WeekItem(time: '13:00', title: 'Kalkulus II', room: 'Ruang 205', lecturer: 'Ibu Siti Fatimah'),
-          ]),
-          const SizedBox(height: 12),
-          _WeekCard(day: 'Selasa, 29 Des', color: cBlue, items: [
-            WeekItem(time: '08:00', title: 'Jaringan Komputer', room: 'Lab 210', lecturer: 'Dr. Budi Santoso'),
-            WeekItem(time: '10:00', title: 'Pemrograman Mobile', room: 'Lab 217', lecturer: 'Dr. Rina Wulandari'),
-          ]),
-          const SizedBox(height: 12),
-          _WeekCard(day: 'Rabu, 30 Des', color: cAmber, items: [
-            WeekItem(time: '08:00', title: 'Basis Data', room: 'Ruang 301', lecturer: 'Bp. Andi Setiawan'),
-            WeekItem(time: '13:00', title: 'Sistem Operasi', room: 'Lab 208', lecturer: 'Ibu Dewi Lestari'),
-          ]),
-        ],
-      ),
-    );
-  }
-}
-
-class WeekItem {
-  final String time;
-  final String title;
-  final String room;
-  final String lecturer;
-  const WeekItem({
-    required this.time,
-    required this.title,
-    required this.room,
-    required this.lecturer,
-  });
-}
-
-class _WeekCard extends StatelessWidget {
-  final String day;
-  final Color color;
-  final List<WeekItem> items;
-  const _WeekCard({required this.day, required this.color, required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cBorder, width: 1),
-        boxShadow: [BoxShadow(color: cShadow, blurRadius: 16, offset: const Offset(0, 5))],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.08),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(day, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: cText)),
-                Text('${items.length} Kelas',
-                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
-              ],
-            ),
-          ),
-          ...items.asMap().entries.map((entry) {
-            final i = entry.key;
-            final item = entry.value;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (i > 0)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: Divider(color: cBorder, height: 1),
-                    ),
-                  Row(
+            children: List.generate(items.length, (index) {
+              final active = selectedIndex == index;
+              final item = items[index];
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onTap(index),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 48,
-                        height: 48,
+                      const SizedBox(height: 5),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 56,
+                        height: 30,
                         decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
+                          color: active ? lightGreen : Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
                         ),
-                        child: Center(
-                          child: Text(item.time,
-                              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+                        child: Icon(
+                          item.icon,
+                          size: 20,
+                          color: active ? green : mutedText,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.title,
-                                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: cText)),
-                            const SizedBox(height: 2),
-                            Text('${item.room} · ${item.lecturer}',
-                                style: GoogleFonts.inter(fontSize: 11, color: cMuted)),
-                          ],
+                      const SizedBox(height: 7),
+                      Text(
+                        item.label,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                          color: active ? green : mutedText,
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── TASKS PAGE ───────────────────────────────────────────────────
-class TasksPage extends StatelessWidget {
-  const TasksPage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.zero,
-      children: [
-        const SizedBox(height: 8),
-        _SectionHeader('Tugas Kuliah', action: '5 item'),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              _FilterChip(label: 'Semua', active: true),
-              const SizedBox(width: 8),
-              _FilterChip(label: 'Belum'),
-              const SizedBox(width: 8),
-              _FilterChip(label: 'Segera'),
-              const SizedBox(width: 8),
-              _FilterChip(label: 'Selesai'),
-            ],
+                ),
+              );
+            }),
           ),
         ),
-        const SizedBox(height: 12),
-        _TaskCard(
-          title: 'Laporan Basis Data',
-          course: 'Basis Data',
-          due: 'Sen, 4 Jan 2027 - 23:59',
-          status: 'Segera',
-          statusColor: cRed,
-          statusBg: cRedBg,
-          priority: 'Tinggi',
-        ),
-        _TaskCard(
-          title: 'Tugas RPL - Algoritma',
-          course: 'Pemrograman RPL',
-          due: 'Sel, 5 Jan 2027 - 12:00',
-          status: 'Belum',
-          statusColor: cMuted,
-          statusBg: cSoft,
-          priority: 'Sedang',
-        ),
-        _TaskCard(
-          title: 'Studi Kasus Kalkulus',
-          course: 'Kalkulus II',
-          due: 'Kam, 7 Jan 2027 - 18:00',
-          status: 'Belum',
-          statusColor: cMuted,
-          statusBg: cSoft,
-          priority: 'Rendah',
-        ),
-        _TaskCard(
-          title: 'Quiz OS - Scheduling',
-          course: 'Sistem Operasi',
-          due: 'Jum, 8 Jan 2027 - 09:00',
-          status: 'Selesai',
-          statusColor: cSuccess,
-          statusBg: cSuccessBg,
-          priority: 'Sedang',
-        ),
-        const SizedBox(height: 24),
-      ],
+      ),
     );
   }
 }
 
-class _FilterChip extends StatelessWidget {
+class _NavItem {
   final String label;
-  final bool active;
-  const _FilterChip({required this.label, this.active = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: active ? cPrimary : cSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: active ? null : Border.all(color: cBorder, width: 1),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.inter(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: active ? cSurface : cMuted,
-        ),
-      ),
-    );
-  }
+  final IconData icon;
+  const _NavItem(this.label, this.icon);
 }
 
-class _TaskCard extends StatelessWidget {
-  final String title, course, due, status, priority;
-  final Color statusColor, statusBg;
-  const _TaskCard({
-    required this.title,
-    required this.course,
-    required this.due,
-    required this.status,
-    required this.statusColor,
-    required this.statusBg,
-    required this.priority,
+class HomePage extends StatelessWidget {
+  final VoidCallback onSettings;
+  final VoidCallback onFinance;
+  final VoidCallback onSchedule;
+  final VoidCallback onTasks;
+
+  const HomePage({
+    super.key,
+    required this.onSettings,
+    required this.onFinance,
+    required this.onSchedule,
+    required this.onTasks,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cSurface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: cBorder, width: 1),
-          boxShadow: [BoxShadow(color: cShadow, blurRadius: 16, offset: const Offset(0, 4))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 108),
+        children: [
+          // Header: sapaan, tanggal, dan tombol pengaturan.
+          SizedBox(
+            height: 54,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(title, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: cText)),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusBg,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    status,
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: statusColor,
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Halo, Ahmad!', style: TextStyle(
+                          fontSize: 22, height: 1.15,
+                          fontWeight: FontWeight.w700, color: darkText,
+                        )),
+                        SizedBox(height: 6),
+                        Text('Minggu, 27 Des 2026', style: TextStyle(
+                          fontSize: 12, height: 1.2, color: mutedText,
+                        )),
+                      ],
                     ),
                   ),
                 ),
+                _CircleButton(icon: Icons.settings_outlined, onTap: onSettings),
               ],
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Icon(Icons.school_outlined, size: 13, color: cMuted),
-                const SizedBox(width: 4),
-                Text(course, style: GoogleFonts.inter(fontSize: 11, color: cMuted)),
-                const Spacer(),
-                Icon(Icons.flag_outlined, size: 13, color: cAmber),
-                const SizedBox(width: 4),
-                Text(priority, style: GoogleFonts.inter(fontSize: 11, color: cMuted)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Icon(Icons.schedule_outlined, size: 13, color: cMuted),
-                const SizedBox(width: 4),
-                Text(due, style: GoogleFonts.inter(fontSize: 11, color: cMuted)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+          ),
+          const SizedBox(height: 14),
 
-// ─── FINANCE PAGE ─────────────────────────────────────────────────
-class FinancePage extends StatelessWidget {
-  const FinancePage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.zero,
-      children: [
-        const SizedBox(height: 8),
-        const SizedBox(height: 8),
-        _SectionHeader('Ringkasan Keuangan', action: 'Lihat Semua'),
-        const SizedBox(height: 12),
-        _BalanceCard(),
-        const SizedBox(height: 16),
-        _SectionHeader('Transaksi Terakhir', action: '5 item'),
-        const SizedBox(height: 12),
-        _TxnCard(
-          icon: Icons.shopping_cart_outlined,
-          label: 'Belanja Harian',
-          sub: 'Supermarket · 27 Des',
-          amount: '-Rp 45.000',
-          color: cRed,
-        ),
-        _TxnCard(
-          icon: Icons.directions_bus_outlined,
-          label: 'Transport',
-          sub: 'Kuli Kopet · 27 Des',
-          amount: '-Rp 10.000',
-          color: cRed,
-        ),
-        _TxnCard(
-          icon: Icons.restaurant_outlined,
-          label: 'Makan Siang',
-          sub: 'Warteg · 26 Des',
-          amount: '-Rp 22.000',
-          color: cRed,
-        ),
-        _TxnCard(
-          icon: Icons.payments_outlined,
-          label: 'Gaji Bulanan',
-          sub: 'Tunjangan · 25 Des',
-          amount: '+Rp 1.500.000',
-          color: cSuccess,
-        ),
-        _TxnCard(
-          icon: Icons.school_outlined,
-          label: 'UKT Semester',
-          sub: 'Universitas · 20 Des',
-          amount: '-Rp 850.000',
-          color: cRed,
-        ),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-}
+          // Ringkasan saldo: kartu hijau dengan ringkasan pengeluaran.
+          GestureDetector(
+            onTap: onFinance,
+            child: const _HomeFinanceCard(),
+          ),
+          const SizedBox(height: 22),
 
-class _BalanceCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: cPrimary,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: cPrimary.withValues(alpha: 0.25), blurRadius: 20, offset: const Offset(0, 8))],
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Saldo', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: cSurface.withValues(alpha: 0.8))),
-                Text('Desember', style: GoogleFonts.inter(fontSize: 11, color: cSurface.withValues(alpha: 0.6))),
-              ],
-            ),
+          _HomeSectionHeading(
+            title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: onSchedule,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text('Rp 1.455.000',
-                style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.w700, color: cSurface)),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: onSchedule,
+            child: const _HomeTodayClassCard(),
           ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                _BalStat(label: 'Masuk', value: 'Rp 1.500.000', color: cSuccessBg, amountColor: cSuccess),
-                const SizedBox(width: 8),
-                _BalStat(label: 'Keluar', value: 'Rp 95.000', color: cRedBg, amountColor: cRed),
-              ],
-            ),
+          const SizedBox(height: 20),
+
+          _HomeSectionHeading(
+            title: 'Tugas Terdekat', action: 'Lihat semua', onTap: onTasks,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
+          const _HomeTaskPreview(
+            title: 'Laporan basis data', course: 'Basis Data',
+            deadline: 'Besok, 23:59', deadlineBackground: Color(0xFFFDEEE9),
+            deadlineForeground: Color(0xFFA64837),
+          ),
+          const SizedBox(height: 10),
+          const _HomeTaskPreview(
+            title: 'Prototipe aplikasi', course: 'Pemrograman Mobile',
+            deadline: '30 Des, 17:00', deadlineBackground: Color(0xFFFDF6E3),
+            deadlineForeground: Color(0xFF785407),
+          ),
         ],
       ),
     );
   }
 }
 
-class _BalStat extends StatelessWidget {
-  final String label, value;
-  final Color color, amountColor;
-  const _BalStat({required this.label, required this.value, required this.color, required this.amountColor});
+class _HomeFinanceCard extends StatelessWidget {
+  const _HomeFinanceCard();
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(14),
+    return Container(
+      height: 154,
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 20, 18, 16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF245D46), Color(0xFF377653)],
+          stops: [0, .74],
         ),
-        child: Column(
-          children: [
-            Text(label, style: GoogleFonts.inter(fontSize: 11, color: cSurface.withValues(alpha: 0.7))),
-            const SizedBox(height: 4),
-            Text(value, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: amountColor)),
-          ],
-        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(
+          color: green.withOpacity(.18), blurRadius: 18,
+          offset: const Offset(0, 8),
+        )],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('TOTAL SALDO', style: TextStyle(
+                  color: Color(0xFFDDF3E8), fontSize: 10,
+                  fontWeight: FontWeight.w600, letterSpacing: .35,
+                )),
+                const SizedBox(height: 7),
+                const FittedBox(
+                  fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                  child: Text('Rp 3.450.000', style: TextStyle(
+                    color: Colors.white, fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  )),
+                ),
+                const Spacer(),
+                Row(
+                  children: const [
+                    Text('Lihat keuangan', style: TextStyle(
+                      color: Color(0xFFE6F6ED), fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    )),
+                    SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 16, color: Color(0xFFE6F6ED)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 131,
+            height: 119,
+            padding: const EdgeInsets.fromLTRB(15, 13, 10, 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.08),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Pengeluaran', style: TextStyle(
+                  color: Color(0xFFDDF3E8), fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                )),
+                const SizedBox(height: 5),
+                const FittedBox(
+                  fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                  child: Text('Rp 1.800.000', style: TextStyle(
+                    color: Colors.white, fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  )),
+                ),
+                const SizedBox(height: 9),
+                Container(height: 1, color: Colors.white.withOpacity(.22)),
+                const SizedBox(height: 9),
+                const Text('Sisa Budget', style: TextStyle(
+                  color: Color(0xFFDDF3E8), fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                )),
+                const SizedBox(height: 3),
+                const Text('32%', style: TextStyle(
+                  color: Colors.white, fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                )),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _TxnCard extends StatelessWidget {
-  final IconData icon;
-  final String label, sub, amount;
-  final Color color;
-  const _TxnCard({required this.icon, required this.label, required this.sub, required this.amount, required this.color});
+class _HomeSectionHeading extends StatelessWidget {
+  final String title;
+  final String action;
+  final VoidCallback onTap;
+  const _HomeSectionHeading({required this.title, required this.action, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Text(title, style: const TextStyle(
+        fontSize: 16, height: 1.2, fontWeight: FontWeight.w700, color: darkText,
+      ))),
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+          child: Text(action, style: const TextStyle(
+            fontSize: 11, fontWeight: FontWeight.w600, color: green,
+          )),
+        ),
+      ),
+    ],
+  );
+}
+
+class _HomeTodayClassCard extends StatelessWidget {
+  const _HomeTodayClassCard();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 106,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: cardWhite,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [BoxShadow(
+        color: darkText.withOpacity(.045), blurRadius: 14,
+        offset: const Offset(0, 4),
+      )],
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 78, height: 78,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE6F1F6),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('08:00', style: TextStyle(
+                color: Color(0xFF386783), fontSize: 15,
+                fontWeight: FontWeight.w700,
+              )),
+              SizedBox(height: 5),
+              Text('— 10:30', style: TextStyle(
+                color: Color(0xFF386783), fontSize: 10,
+                fontWeight: FontWeight.w500,
+              )),
+            ],
+          ),
+        ),
+        const SizedBox(width: 15),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Pemrograman Mobile', maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: darkText)),
+              SizedBox(height: 9),
+              Row(children: [
+                Icon(Icons.location_on_outlined, size: 15, color: mutedText),
+                SizedBox(width: 5),
+                Text('Lab 217', style: TextStyle(fontSize: 11, color: mutedText)),
+              ]),
+              SizedBox(height: 7),
+              Text('Kelas hari ini', style: TextStyle(
+                fontSize: 10, color: Color(0xFF386783), fontWeight: FontWeight.w500,
+              )),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _HomeTaskPreview extends StatelessWidget {
+  final String title, course, deadline;
+  final Color deadlineBackground, deadlineForeground;
+  const _HomeTaskPreview({
+    required this.title, required this.course, required this.deadline,
+    required this.deadlineBackground, required this.deadlineForeground,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 82,
+    padding: const EdgeInsets.fromLTRB(15, 13, 14, 10),
+    decoration: BoxDecoration(
+      color: cardWhite,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [BoxShadow(
+        color: darkText.withOpacity(.045), blurRadius: 14,
+        offset: const Offset(0, 4),
+      )],
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 20, height: 20,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF9AAFA4), width: 1.5),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+              const Spacer(),
+              Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F6F3),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(course, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: mutedText, fontWeight: FontWeight.w500)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: deadlineBackground,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(deadline, style: TextStyle(
+                      fontSize: 10, color: deadlineForeground, fontWeight: FontWeight.w600,
+                    )),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class SchedulePage extends StatefulWidget {
+  const SchedulePage({super.key});
+
+  @override
+  State<SchedulePage> createState() => _SchedulePageState();
+}
+
+class _SchedulePageState extends State<SchedulePage> {
+  int selectedDay = 0;
+  final days = const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cSurface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: cBorder, width: 1),
-          boxShadow: [BoxShadow(color: cShadow, blurRadius: 12, offset: const Offset(0, 3))],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Jadwal Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
+                  SizedBox(height: 5),
+                  Text('Rencanakan hari kuliahmu', style: TextStyle(fontSize: 12, color: mutedText)),
+                ]),
               ),
-              child: Center(
-                child: Icon(icon, size: 18, color: color),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: cText)),
-                  const SizedBox(height: 2),
-                  Text(sub, style: GoogleFonts.inter(fontSize: 11, color: cMuted)),
-                ],
-              ),
-            ),
-            Text(amount,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                )),
-          ],
-        ),
+              _CircleButton(icon: Icons.add, onTap: () {}),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(days.length, (index) {
+              final active = selectedDay == index;
+              return GestureDetector(
+                onTap: () => setState(() => selectedDay = index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 55,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: active ? green : cardWhite,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(days[index], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : mutedText)),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 25),
+          Row(
+            children: [
+              const Text('Senin, 28 Desember', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: darkText)),
+              const Spacer(),
+              Text(selectedDay == 0 ? '3 kelas' : 'Tidak ada kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (selectedDay == 0) ...[
+            const _TimelineClass(time: '08:00', end: '10:30', title: 'Pemrograman Mobile', room: 'Lab 217', lecturer: 'Dr. Rina Wulandari'),
+            const _TimelineClass(time: '11:00', end: '12:40', title: 'Basis Data', room: 'Ruang 302', lecturer: 'Dr. Bima Pratama'),
+            const _TimelineClass(time: '14:00', end: '15:40', title: 'Interaksi Manusia & Komputer', room: 'Ruang 204', lecturer: 'Nadia Putri, M.Kom.'),
+          ] else
+            const _EmptyState(title: 'Tidak ada jadwal', subtitle: 'Belum ada kelas yang tercatat untuk hari ini.', icon: Icons.event_available_outlined),
+        ],
       ),
     );
   }
+}
+
+class TasksPage extends StatefulWidget {
+  const TasksPage({super.key});
+
+  @override
+  State<TasksPage> createState() => _TasksPageState();
+}
+
+class _TasksPageState extends State<TasksPage> {
+  int filter = 0;
+  final filters = const ['Semua', 'Minggu Ini', 'Prioritas Tinggi', 'Selesai'];
+  final completed = <int>{3};
+
+  final tasks = const [
+    _TaskData('Laporan basis data', 'Basis Data', '28 Des 2026 • 23:59', 'Tinggi'),
+    _TaskData('Prototipe aplikasi', 'Pemrograman Mobile', '30 Des 2026 • 17:00', 'Sedang'),
+    _TaskData('Baca materi jaringan', 'Jaringan Komputer', '02 Jan 2027 • 20:00', 'Rendah'),
+    _TaskData('Rangkuman pertemuan', 'Sistem Informasi', '24 Des 2026 • 16:00', 'Rendah'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = tasks.asMap().entries.where((entry) {
+      if (filter == 3) return completed.contains(entry.key);
+      if (filter == 2) return entry.value.priority == 'Tinggi';
+      if (filter == 1) return entry.key < 3;
+      return true;
+    }).toList();
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+        children: [
+          Row(children: [
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Tugas Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
+              SizedBox(height: 5),
+              Text('3 tugas menunggu', style: TextStyle(fontSize: 12, color: mutedText)),
+            ])),
+            _CircleButton(icon: Icons.search, onTap: () {}),
+          ]),
+          const SizedBox(height: 18),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: List.generate(filters.length, (index) => Padding(
+              padding: const EdgeInsets.only(right: 7),
+              child: GestureDetector(
+                onTap: () => setState(() => filter = index),
+                child: Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: filter == index ? green : cardWhite, borderRadius: BorderRadius.circular(18)),
+                  child: Text(filters[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: filter == index ? Colors.white : mutedText)),
+                ),
+              ),
+            ))),
+          ),
+          const SizedBox(height: 22),
+          Row(children: [
+            const Text('Tugas kamu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
+            const Spacer(),
+            Text('${visible.length} tugas', style: const TextStyle(fontSize: 11, color: mutedText)),
+          ]),
+          const SizedBox(height: 12),
+          ...visible.map((entry) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _TaskCard(
+              data: entry.value,
+              isCompleted: completed.contains(entry.key),
+              onChanged: (value) => setState(() {
+                value ? completed.add(entry.key) : completed.remove(entry.key);
+              }),
+            ),
+          )),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskData {
+  final String title, course, deadline, priority;
+  const _TaskData(this.title, this.course, this.deadline, this.priority);
+}
+
+class FinancePage extends StatefulWidget {
+  const FinancePage({super.key});
+
+  @override
+  State<FinancePage> createState() => _FinancePageState();
+}
+
+class _FinancePageState extends State<FinancePage> {
+  int section = 0;
+  int transactionFilter = 0;
+  final searchController = TextEditingController();
+
+  final transactions = const [
+    _TransactionData('Makan Siang', '27 Des 2026', '− Rp 25.000', false, Icons.restaurant_outlined),
+    _TransactionData('Gaji Bulanan', '26 Des 2026', '+ Rp 1.500.000', true, Icons.account_balance_wallet_outlined),
+    _TransactionData('Belanja Harian', '26 Des 2026', '− Rp 185.000', false, Icons.shopping_bag_outlined),
+  ];
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = transactions.where((item) {
+      final matchesType = transactionFilter == 0 || (transactionFilter == 1 && item.isIncome) || (transactionFilter == 2 && !item.isIncome);
+      return matchesType && item.title.toLowerCase().contains(searchController.text.toLowerCase());
+    }).toList();
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+        children: [
+          const Text('Keuangan', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: darkText)),
+          const SizedBox(height: 5),
+          const Text('Desember 2026', style: TextStyle(fontSize: 12, color: mutedText)),
+          const SizedBox(height: 18),
+          Container(
+            height: 42,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(22)),
+            child: Row(children: List.generate(3, (index) {
+              final labels = ['Transaksi', 'Statistik', 'Anggaran'];
+              final icons = [Icons.receipt_long_outlined, Icons.pie_chart_outline, Icons.bar_chart_rounded];
+              return Expanded(child: GestureDetector(
+                onTap: () => setState(() => section = index),
+                child: Container(
+                  decoration: BoxDecoration(color: section == index ? lightGreen : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(icons[index], size: 15, color: section == index ? green : mutedText),
+                    const SizedBox(width: 5),
+                    Text(labels[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: section == index ? green : mutedText)),
+                  ]),
+                ),
+              ));
+            })),
+          ),
+          const SizedBox(height: 15),
+          const _FinanceSummaryCard(),
+          if (section == 0) ...[
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: TextField(
+                controller: searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Cari transaksi...',
+                  hintStyle: const TextStyle(fontSize: 12, color: mutedText),
+                  prefixIcon: const Icon(Icons.search, size: 18, color: mutedText),
+                  filled: true,
+                  fillColor: cardWhite,
+                  contentPadding: EdgeInsets.zero,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+              )),
+              const SizedBox(width: 10),
+              _CircleButton(icon: Icons.tune, onTap: () {}),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: List.generate(3, (index) {
+              final labels = ['Semua', 'Masuk', 'Keluar'];
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: GestureDetector(
+                  onTap: () => setState(() => transactionFilter = index),
+                  child: Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 17),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: transactionFilter == index ? green : cardWhite, borderRadius: BorderRadius.circular(16)),
+                    child: Text(labels[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: transactionFilter == index ? Colors.white : mutedText)),
+                  ),
+                ),
+              );
+            })),
+            const SizedBox(height: 18),
+            const Text('Transaksi terbaru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
+            const SizedBox(height: 12),
+            const Text('Hari Ini', style: TextStyle(fontSize: 11, color: mutedText)),
+            const SizedBox(height: 8),
+            ...filtered.map((item) => _TransactionTile(data: item)),
+          ] else
+            Padding(
+              padding: const EdgeInsets.only(top: 36),
+              child: _EmptyState(
+                title: section == 1 ? 'Statistik keuangan' : 'Anggaran bulanan',
+                subtitle: 'Bagian ini siap dihubungkan dengan data keuangan aplikasi.',
+                icon: section == 1 ? Icons.pie_chart_outline : Icons.savings_outlined,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TransactionData {
+  final String title, date, amount;
+  final bool isIncome;
+  final IconData icon;
+  const _TransactionData(this.title, this.date, this.amount, this.isIncome, this.icon);
+}
+
+class _FinanceSummaryCard extends StatelessWidget {
+  final bool compact;
+  const _FinanceSummaryCard({this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: compact ? 154 : 153,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF245D46), Color(0xFF377653)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: green.withOpacity(.16), blurRadius: 18, offset: const Offset(0, 7))],
+      ),
+      child: compact
+          ? Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('TOTAL SALDO', style: TextStyle(fontSize: 10, color: Color(0xFFDDF3E8), fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                const Text('Rp 3.450.000', style: TextStyle(fontSize: 22, color: Colors.white, fontWeight: FontWeight.bold)),
+                const Spacer(),
+                Row(children: const [Text('Lihat keuangan', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600)), SizedBox(width: 4), Icon(Icons.chevron_right, size: 15, color: Colors.white)]),
+              ])),
+              Container(
+                width: 131, height: 119, padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(.08), borderRadius: BorderRadius.circular(18)),
+                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Pengeluaran', style: TextStyle(fontSize: 10, color: Color(0xFFDDF3E8))),
+                  SizedBox(height: 5),
+                  Text('Rp 1.800.000', style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold)),
+                  Divider(color: Colors.white24, height: 22),
+                  Text('Sisa Budget', style: TextStyle(fontSize: 10, color: Color(0xFFDDF3E8))),
+                  SizedBox(height: 3),
+                  Text('32%', style: TextStyle(fontSize: 15, color: Colors.white, fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('TOTAL SALDO', style: TextStyle(fontSize: 10, color: Color(0xFFDDF3E8), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 5),
+              const Text('Rp 3.450.000', style: TextStyle(fontSize: 25, color: Colors.white, fontWeight: FontWeight.bold)),
+              const Divider(color: Colors.white24, height: 25),
+              Row(children: const [
+                Icon(Icons.arrow_downward, color: Color(0xFFDDF3E8), size: 17),
+                SizedBox(width: 6),
+                Expanded(child: _AmountLabel(label: 'Pemasukan', amount: 'Rp 5.250.000')),
+                Icon(Icons.arrow_upward, color: Color(0xFFDDF3E8), size: 17),
+                SizedBox(width: 6),
+                Expanded(child: _AmountLabel(label: 'Pengeluaran', amount: 'Rp 1.800.000')),
+              ]),
+            ]),
+    );
+  }
+}
+
+class _AmountLabel extends StatelessWidget {
+  final String label, amount;
+  const _AmountLabel({required this.label, required this.amount});
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFFDDF3E8))),
+    const SizedBox(height: 3),
+    Text(amount, style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w600)),
+  ]);
+}
+
+class _SectionHeading extends StatelessWidget {
+  final String title, action;
+  const _SectionHeading({required this.title, required this.action});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
+    const Spacer(),
+    Text(action, style: const TextStyle(fontSize: 11, color: green, fontWeight: FontWeight.w600)),
+  ]);
+}
+
+class _TodayClassCard extends StatelessWidget {
+  const _TodayClassCard();
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 106,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.035), blurRadius: 12, offset: const Offset(0, 4))]),
+    child: Row(children: [
+      Container(width: 78, height: 78, decoration: BoxDecoration(color: const Color(0xFFE6F1F6), borderRadius: BorderRadius.circular(14)), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text('08:00', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF386783))),
+        SizedBox(height: 5),
+        Text('— 10:30', style: TextStyle(fontSize: 10, color: Color(0xFF386783))),
+      ])),
+      const SizedBox(width: 14),
+      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text('Pemrograman Mobile', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+        SizedBox(height: 9),
+        Row(children: [Icon(Icons.location_on_outlined, size: 14, color: mutedText), SizedBox(width: 4), Text('Lab 217', style: TextStyle(fontSize: 11, color: mutedText))]),
+        SizedBox(height: 5),
+        Text('Kelas hari ini', style: TextStyle(fontSize: 10, color: Color(0xFF386783))),
+      ])),
+    ]),
+  );
+}
+
+class _HomeTaskCard extends StatelessWidget {
+  final String title, course, deadline;
+  final Color deadlineColor, deadlineText;
+  const _HomeTaskCard({required this.title, required this.course, required this.deadline, required this.deadlineColor, required this.deadlineText});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 82,
+    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.035), blurRadius: 12, offset: const Offset(0, 4))]),
+    child: Row(children: [
+      const Icon(Icons.radio_button_unchecked, color: Color(0xFFC8D7CE), size: 20),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+        const Spacer(),
+        Row(children: [
+          Flexible(child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFF1F6F3), borderRadius: BorderRadius.circular(12)), child: Text(course, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: mutedText)))),
+          const SizedBox(width: 6),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: deadlineColor, borderRadius: BorderRadius.circular(12)), child: Text(deadline, style: TextStyle(fontSize: 9, color: deadlineText, fontWeight: FontWeight.w600))),
+        ]),
+      ])),
+    ]),
+  );
+}
+
+class _TimelineClass extends StatelessWidget {
+  final String time, end, title, room, lecturer;
+  const _TimelineClass({required this.time, required this.end, required this.title, required this.room, required this.lecturer});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 64, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(time, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: darkText)),
+        const SizedBox(height: 5),
+        Text(end, style: const TextStyle(fontSize: 10, color: mutedText)),
+      ])),
+      Container(width: 10, height: 10, margin: const EdgeInsets.only(top: 3), decoration: const BoxDecoration(color: green, shape: BoxShape.circle)),
+      const SizedBox(width: 12),
+      Expanded(child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.035), blurRadius: 12, offset: const Offset(0, 4))]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+          const SizedBox(height: 10),
+          Row(children: [const Icon(Icons.location_on_outlined, size: 14, color: mutedText), const SizedBox(width: 5), Text(room, style: const TextStyle(fontSize: 11, color: mutedText))]),
+          const SizedBox(height: 7),
+          Row(children: [const Icon(Icons.person_outline, size: 14, color: mutedText), const SizedBox(width: 5), Expanded(child: Text(lecturer, style: const TextStyle(fontSize: 11, color: mutedText)))]),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, children: [
+            _SmallAction(icon: Icons.sticky_note_2_outlined, label: 'Catatan'),
+            _SmallAction(icon: Icons.link, label: 'Link Drive'),
+          ]),
+        ]),
+      )),
+    ]),
+  );
+}
+
+class _SmallAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _SmallAction({required this.icon, required this.label});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+    decoration: BoxDecoration(color: pageBg, borderRadius: BorderRadius.circular(8)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 13, color: green), const SizedBox(width: 5), Text(label, style: const TextStyle(fontSize: 10, color: green, fontWeight: FontWeight.w600))]),
+  );
+}
+
+class _TaskCard extends StatelessWidget {
+  final _TaskData data;
+  final bool isCompleted;
+  final ValueChanged<bool> onChanged;
+  const _TaskCard({required this.data, required this.isCompleted, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color priorityBg = data.priority == 'Tinggi' ? const Color(0xFFFDEEE9) : data.priority == 'Sedang' ? const Color(0xFFFDF6E3) : lightGreen;
+    final Color priorityFg = data.priority == 'Tinggi' ? const Color(0xFFA64837) : data.priority == 'Sedang' ? const Color(0xFF785407) : green;
+    return Container(
+      height: 110,
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+      decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.035), blurRadius: 12, offset: const Offset(0, 4))]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          SizedBox(width: 22, height: 22, child: Checkbox(value: isCompleted, onChanged: (value) => onChanged(value ?? false), activeColor: green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(data.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: darkText, decoration: isCompleted ? TextDecoration.lineThrough : null))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: priorityBg, borderRadius: BorderRadius.circular(12)), child: Text(data.priority, style: TextStyle(fontSize: 10, color: priorityFg, fontWeight: FontWeight.w600))),
+        ]),
+        Padding(
+          padding: const EdgeInsets.only(left: 34, top: 5),
+          child: Row(children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFE6F1F6), borderRadius: BorderRadius.circular(11)), child: Text(data.course, style: const TextStyle(fontSize: 10, color: Color(0xFF386783)))),
+          ]),
+        ),
+        const Spacer(),
+        Padding(padding: const EdgeInsets.only(left: 34), child: Row(children: [
+          const Icon(Icons.access_time, size: 14, color: mutedText),
+          const SizedBox(width: 6),
+          Text(data.deadline, style: const TextStyle(fontSize: 11, color: mutedText)),
+        ])),
+      ]),
+    );
+  }
+}
+
+class _TransactionTile extends StatelessWidget {
+  final _TransactionData data;
+  const _TransactionTile({required this.data});
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 62,
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.03), blurRadius: 10, offset: const Offset(0, 3))]),
+    child: Row(children: [
+      Container(width: 40, height: 40, decoration: BoxDecoration(color: data.isIncome ? lightGreen : const Color(0xFFFDEEE9), shape: BoxShape.circle), child: Icon(data.icon, size: 20, color: data.isIncome ? green : const Color(0xFFA64837))),
+      const SizedBox(width: 12),
+      Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(data.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+        const SizedBox(height: 3),
+        Text(data.date, style: const TextStyle(fontSize: 10, color: mutedText)),
+      ])),
+      Text(data.amount, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: data.isIncome ? green : const Color(0xFFA64837))),
+      const SizedBox(width: 6),
+      const Icon(Icons.more_horiz, size: 17, color: mutedText),
+    ]),
+  );
+}
+
+class _EmptyState extends StatelessWidget {
+  final String title, subtitle;
+  final IconData icon;
+  const _EmptyState({required this.title, required this.subtitle, required this.icon});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(18)),
+    child: Column(children: [
+      CircleAvatar(radius: 34, backgroundColor: lightGreen, child: Icon(icon, size: 30, color: green)),
+      const SizedBox(height: 16),
+      Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
+      const SizedBox(height: 8),
+      Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: mutedText, height: 1.5)),
+    ]),
+  );
+}
+
+class _CircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _CircleButton({required this.icon, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+    color: cardWhite,
+    shape: const CircleBorder(),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: darkText)),
+    ),
+  );
 }

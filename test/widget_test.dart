@@ -3,7 +3,7 @@ import 'package:student_companion/main.dart';
 
 void main() {
   testWidgets('App renders with 4 bottom tabs after splash', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const StudentCompanionApp());
     
     // Splash screen animation takes ~3 seconds total + sequence
     // Pump enough frames to get past splash
