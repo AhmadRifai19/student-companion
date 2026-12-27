@@ -17,7 +17,6 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _barController;
   late final Animation<double> _logoScale;
   late final Animation<double> _logoOpacity;
-  late final Animation<double> _textSlide;
   late final Animation<double> _barProgress;
 
   @override
@@ -41,9 +40,6 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _logoOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _logoController, curve: Curves.easeIn),
-    );
-    _textSlide = Tween<double>(begin: -20, end: 0).animate(
-      CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic),
     );
     _barProgress = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _barController, curve: Curves.easeInOut),
