@@ -204,7 +204,7 @@ class HomePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Halo, Ahmad!', style: TextStyle(
-                      fontSize: 23, height: 1.15,
+                      fontSize: 22, height: 1.15,
                       fontWeight: FontWeight.w700, color: darkText,
                       letterSpacing: -.35,
                     )),
@@ -229,10 +229,9 @@ class HomePage extends StatelessWidget {
             onTap: onFinance,
             child: const _HomeFinanceCard(),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 24),
           _HomeSectionHeading(
             title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: onSchedule,
-            subtitle: 'Aktivitas kuliahmu',
           ),
           const SizedBox(height: 12),
           GestureDetector(
@@ -242,7 +241,6 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 25),
           _HomeSectionHeading(
             title: 'Tugas Terdekat', action: 'Lihat semua', onTap: onTasks,
-            subtitle: 'Jangan sampai terlewat',
           ),
           const SizedBox(height: 12),
           const _HomeTaskPreview(
@@ -268,9 +266,9 @@ class _HomeFinanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 164,
+      height: 154,
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 19, 16, 16),
+      padding: const EdgeInsets.fromLTRB(20, 18, 16, 15),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -280,7 +278,7 @@ class _HomeFinanceCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [BoxShadow(
-          color: green.withValues(alpha:.20), blurRadius: 22,
+          color: green.withValues(alpha: .20), blurRadius: 22,
           offset: const Offset(0, 9),
         )],
       ),
@@ -292,7 +290,7 @@ class _HomeFinanceCard extends StatelessWidget {
               width: 142, height: 142,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha:.07), width: 22),
+                border: Border.all(color: Colors.white.withValues(alpha: .07), width: 22),
               ),
             ),
           ),
@@ -318,7 +316,7 @@ class _HomeFinanceCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha:.13),
+                        color: Colors.white.withValues(alpha: .13),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Row(
@@ -339,41 +337,45 @@ class _HomeFinanceCard extends StatelessWidget {
               const SizedBox(width: 12),
               Container(
                 width: 126,
-                height: 126,
+                height: 119,
                 padding: const EdgeInsets.fromLTRB(14, 13, 10, 10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha:.11),
-                  border: Border.all(color: Colors.white.withValues(alpha:.10)),
+                  color: Colors.white.withValues(alpha: .11),
+                  border: Border.all(color: Colors.white.withValues(alpha: .10)),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Pengeluaran', style: TextStyle(
-                      color: Color(0xFFDDF3E8), fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                    )),
-                    const SizedBox(height: 6),
-                    const FittedBox(
-                      fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                      child: Text('Rp 1.800.000', style: TextStyle(
-                        color: Colors.white, fontSize: 12,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Pengeluaran', style: TextStyle(
+                        color: Color(0xFFDDF3E8), fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                      )),
+                      const SizedBox(height: 6),
+                      const FittedBox(
+                        fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                        child: Text('Rp 1.800.000', style: TextStyle(
+                          color: Colors.white, fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        )),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(height: 1, color: Colors.white.withValues(alpha: .24)),
+                      const SizedBox(height: 9),
+                      const Text('Sisa Budget', style: TextStyle(
+                        color: Color(0xFFDDF3E8), fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                      )),
+                      const SizedBox(height: 3),
+                      const Text('32%', style: TextStyle(
+                        color: Colors.white, fontSize: 17,
                         fontWeight: FontWeight.w700,
                       )),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(height: 1, color: Colors.white.withValues(alpha:.24)),
-                    const SizedBox(height: 9),
-                    const Text('Sisa Budget', style: TextStyle(
-                      color: Color(0xFFDDF3E8), fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                    )),
-                    const SizedBox(height: 3),
-                    const Text('32%', style: TextStyle(
-                      color: Colors.white, fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    )),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -387,14 +389,12 @@ class _HomeFinanceCard extends StatelessWidget {
 class _HomeSectionHeading extends StatelessWidget {
   final String title;
   final String action;
-  final String subtitle;
   final VoidCallback onTap;
 
   const _HomeSectionHeading({
     required this.title,
     required this.action,
     required this.onTap,
-    required this.subtitle,
   });
 
   @override
@@ -402,19 +402,10 @@ class _HomeSectionHeading extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
       Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(
-              fontSize: 16, height: 1.2, fontWeight: FontWeight.w700,
-              color: darkText, letterSpacing: -.2,
-            )),
-            const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(
-              fontSize: 10, color: mutedText,
-            )),
-          ],
-        ),
+        child: Text(title, style: const TextStyle(
+          fontSize: 16, height: 1.2, fontWeight: FontWeight.w700,
+          color: darkText, letterSpacing: -.2,
+        )),
       ),
       InkWell(
         onTap: onTap,
@@ -448,14 +439,14 @@ class _HomeTodayClassCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: const Color(0xFFE8EFEB)),
       boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha:.045), blurRadius: 16,
+        color: darkText.withValues(alpha: .045), blurRadius: 16,
         offset: const Offset(0, 5),
       )],
     ),
     child: Row(
       children: [
         Container(
-          width: 78, height: 82,
+          width: 78, height: 78,
           decoration: BoxDecoration(
             color: const Color(0xFFEAF3F7),
             borderRadius: BorderRadius.circular(15),
@@ -529,7 +520,7 @@ class _HomeTaskPreview extends StatelessWidget {
       borderRadius: BorderRadius.circular(17),
       border: Border.all(color: const Color(0xFFE8EFEB)),
       boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha:.04), blurRadius: 14,
+        color: darkText.withValues(alpha: .04), blurRadius: 14,
         offset: const Offset(0, 4),
       )],
     ),
@@ -988,7 +979,7 @@ class _FinancePageState extends State<FinancePage> {
             const SizedBox(height: 18),
             Container(
               height: 42, padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]),
+              decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .025), blurRadius: 12, offset: const Offset(0, 3))]),
               child: Row(children: List.generate(3, (index) {
                 const labels = ['Transaksi', 'Statistik', 'Anggaran'];
                 const icons = [Icons.receipt_long_outlined, Icons.pie_chart_outline, Icons.bar_chart_rounded];
@@ -1158,7 +1149,7 @@ class _TimelineClass extends StatelessWidget {
       const SizedBox(width: 12),
       Expanded(child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 4))]),
+        decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .035), blurRadius: 12, offset: const Offset(0, 4))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
           const SizedBox(height: 10),
@@ -1201,7 +1192,7 @@ class _TaskCard extends StatelessWidget {
     return Container(
       height: 110,
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
-      decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 4))]),
+      decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .035), blurRadius: 12, offset: const Offset(0, 4))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           SizedBox(width: 22, height: 22, child: Checkbox(value: isCompleted, onChanged: (value) => onChanged(value ?? false), activeColor: green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
@@ -1234,7 +1225,7 @@ class _TransactionTile extends StatelessWidget {
     height: 62,
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.symmetric(horizontal: 14),
-    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.03), blurRadius: 10, offset: const Offset(0, 3))]),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .03), blurRadius: 10, offset: const Offset(0, 3))]),
     child: Row(children: [
       Container(width: 40, height: 40, decoration: BoxDecoration(color: data.isIncome ? lightGreen : const Color(0xFFFDEEE9), shape: BoxShape.circle), child: Icon(data.icon, size: 20, color: data.isIncome ? green : const Color(0xFFA64837))),
       const SizedBox(width: 12),
