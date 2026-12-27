@@ -193,59 +193,58 @@ class HomePage extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 108),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
         children: [
-          // Header: sapaan, tanggal, dan tombol pengaturan.
-          SizedBox(
-            height: 54,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          // Header dibuat sederhana agar sapaan tetap menjadi fokus utama.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Halo, Ahmad!', style: TextStyle(
+                      fontSize: 23, height: 1.15,
+                      fontWeight: FontWeight.w700, color: darkText,
+                      letterSpacing: -.35,
+                    )),
+                    SizedBox(height: 7),
+                    Row(
                       children: [
-                        Text('Halo, Ahmad!', style: TextStyle(
-                          fontSize: 22, height: 1.15,
-                          fontWeight: FontWeight.w700, color: darkText,
-                        )),
-                        SizedBox(height: 6),
+                        Icon(Icons.calendar_today_rounded, size: 12, color: mutedText),
+                        SizedBox(width: 6),
                         Text('Minggu, 27 Des 2026', style: TextStyle(
                           fontSize: 12, height: 1.2, color: mutedText,
                         )),
                       ],
                     ),
-                  ),
+                  ],
                 ),
-                _CircleButton(icon: Icons.settings_outlined, onTap: onSettings),
-              ],
-            ),
+              ),
+              _CircleButton(icon: Icons.settings_outlined, onTap: onSettings),
+            ],
           ),
-          const SizedBox(height: 14),
-
-          // Ringkasan saldo: kartu hijau dengan ringkasan pengeluaran.
+          const SizedBox(height: 22),
           GestureDetector(
             onTap: onFinance,
             child: const _HomeFinanceCard(),
           ),
-          const SizedBox(height: 22),
-
+          const SizedBox(height: 26),
           _HomeSectionHeading(
             title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: onSchedule,
+            subtitle: 'Aktivitas kuliahmu',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           GestureDetector(
             onTap: onSchedule,
             child: const _HomeTodayClassCard(),
           ),
-          const SizedBox(height: 20),
-
+          const SizedBox(height: 25),
           _HomeSectionHeading(
             title: 'Tugas Terdekat', action: 'Lihat semua', onTap: onTasks,
+            subtitle: 'Jangan sampai terlewat',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           const _HomeTaskPreview(
             title: 'Laporan basis data', course: 'Basis Data',
             deadline: 'Besok, 23:59', deadlineBackground: Color(0xFFFDEEE9),
@@ -269,92 +268,115 @@ class _HomeFinanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 154,
+      height: 164,
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 18, 16),
+      padding: const EdgeInsets.fromLTRB(20, 19, 16, 16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF245D46), Color(0xFF377653)],
-          stops: [0, .74],
+          colors: [Color(0xFF214F3D), Color(0xFF347653), Color(0xFF3D805B)],
+          stops: [0, .62, 1],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [BoxShadow(
-          color: green.withValues(alpha:.18), blurRadius: 18,
-          offset: const Offset(0, 8),
+          color: green.withValues(alpha:.20), blurRadius: 22,
+          offset: const Offset(0, 9),
         )],
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('TOTAL SALDO', style: TextStyle(
-                  color: Color(0xFFDDF3E8), fontSize: 10,
-                  fontWeight: FontWeight.w600, letterSpacing: .35,
-                )),
-                const SizedBox(height: 7),
-                const FittedBox(
-                  fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                  child: Text('Rp 3.450.000', style: TextStyle(
-                    color: Colors.white, fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  )),
-                ),
-                const Spacer(),
-                Row(
-                  children: const [
-                    Text('Lihat keuangan', style: TextStyle(
-                      color: Color(0xFFE6F6ED), fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    )),
-                    SizedBox(width: 4),
-                    Icon(Icons.chevron_right, size: 16, color: Color(0xFFE6F6ED)),
-                  ],
-                ),
-              ],
+          Positioned(
+            right: -24, top: -48,
+            child: Container(
+              width: 142, height: 142,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withValues(alpha:.07), width: 22),
+              ),
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            width: 131,
-            height: 119,
-            padding: const EdgeInsets.fromLTRB(15, 13, 10, 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha:.08),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Pengeluaran', style: TextStyle(
-                  color: Color(0xFFDDF3E8), fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                )),
-                const SizedBox(height: 5),
-                const FittedBox(
-                  fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                  child: Text('Rp 1.800.000', style: TextStyle(
-                    color: Colors.white, fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  )),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('TOTAL SALDO', style: TextStyle(
+                      color: Color(0xFFDDF3E8), fontSize: 10,
+                      fontWeight: FontWeight.w600, letterSpacing: .8,
+                    )),
+                    const SizedBox(height: 9),
+                    const FittedBox(
+                      fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                      child: Text('Rp 3.450.000', style: TextStyle(
+                        color: Colors.white, fontSize: 23,
+                        fontWeight: FontWeight.w700, letterSpacing: -.4,
+                      )),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha:.13),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Lihat keuangan', style: TextStyle(
+                            color: Colors.white, fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          )),
+                          SizedBox(width: 4),
+                          Icon(Icons.arrow_forward_rounded, size: 13, color: Colors.white),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 9),
-                Container(height: 1, color: Colors.white.withValues(alpha:.22)),
-                const SizedBox(height: 9),
-                const Text('Sisa Budget', style: TextStyle(
-                  color: Color(0xFFDDF3E8), fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                )),
-                const SizedBox(height: 3),
-                const Text('32%', style: TextStyle(
-                  color: Colors.white, fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                )),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 126,
+                height: 126,
+                padding: const EdgeInsets.fromLTRB(14, 13, 10, 10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha:.11),
+                  border: Border.all(color: Colors.white.withValues(alpha:.10)),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Pengeluaran', style: TextStyle(
+                      color: Color(0xFFDDF3E8), fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                    )),
+                    const SizedBox(height: 6),
+                    const FittedBox(
+                      fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                      child: Text('Rp 1.800.000', style: TextStyle(
+                        color: Colors.white, fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      )),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(height: 1, color: Colors.white.withValues(alpha:.24)),
+                    const SizedBox(height: 9),
+                    const Text('Sisa Budget', style: TextStyle(
+                      color: Color(0xFFDDF3E8), fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                    )),
+                    const SizedBox(height: 3),
+                    const Text('32%', style: TextStyle(
+                      color: Colors.white, fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    )),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -365,23 +387,50 @@ class _HomeFinanceCard extends StatelessWidget {
 class _HomeSectionHeading extends StatelessWidget {
   final String title;
   final String action;
+  final String subtitle;
   final VoidCallback onTap;
-  const _HomeSectionHeading({required this.title, required this.action, required this.onTap});
+
+  const _HomeSectionHeading({
+    required this.title,
+    required this.action,
+    required this.onTap,
+    required this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      Expanded(child: Text(title, style: const TextStyle(
-        fontSize: 16, height: 1.2, fontWeight: FontWeight.w700, color: darkText,
-      ))),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(
+              fontSize: 16, height: 1.2, fontWeight: FontWeight.w700,
+              color: darkText, letterSpacing: -.2,
+            )),
+            const SizedBox(height: 3),
+            Text(subtitle, style: const TextStyle(
+              fontSize: 10, color: mutedText,
+            )),
+          ],
+        ),
+      ),
       InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
-          child: Text(action, style: const TextStyle(
-            fontSize: 11, fontWeight: FontWeight.w600, color: green,
-          )),
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(action, style: const TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w600, color: green,
+              )),
+              const SizedBox(width: 2),
+              const Icon(Icons.chevron_right_rounded, size: 16, color: green),
+            ],
+          ),
         ),
       ),
     ],
@@ -393,29 +442,29 @@ class _HomeTodayClassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 106,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: cardWhite,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE8EFEB)),
       boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha:.045), blurRadius: 14,
-        offset: const Offset(0, 4),
+        color: darkText.withValues(alpha:.045), blurRadius: 16,
+        offset: const Offset(0, 5),
       )],
     ),
     child: Row(
       children: [
         Container(
-          width: 78, height: 78,
+          width: 78, height: 82,
           decoration: BoxDecoration(
-            color: const Color(0xFFE6F1F6),
-            borderRadius: BorderRadius.circular(14),
+            color: const Color(0xFFEAF3F7),
+            borderRadius: BorderRadius.circular(15),
           ),
           child: const Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text('08:00', style: TextStyle(
-                color: Color(0xFF386783), fontSize: 15,
+                color: Color(0xFF386783), fontSize: 16,
                 fontWeight: FontWeight.w700,
               )),
               SizedBox(height: 5),
@@ -426,27 +475,35 @@ class _HomeTodayClassCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 15),
+        const SizedBox(width: 14),
         const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text('Pemrograman Mobile', maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: darkText)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText)),
               SizedBox(height: 9),
               Row(children: [
                 Icon(Icons.location_on_outlined, size: 15, color: mutedText),
                 SizedBox(width: 5),
                 Text('Lab 217', style: TextStyle(fontSize: 11, color: mutedText)),
               ]),
-              SizedBox(height: 7),
-              Text('Kelas hari ini', style: TextStyle(
-                fontSize: 10, color: Color(0xFF386783), fontWeight: FontWeight.w500,
-              )),
+              SizedBox(height: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.circle, size: 6, color: Color(0xFF4C91B5)),
+                  SizedBox(width: 5),
+                  Text('Kelas hari ini', style: TextStyle(
+                    fontSize: 10, color: Color(0xFF386783), fontWeight: FontWeight.w600,
+                  )),
+                ],
+              ),
             ],
           ),
         ),
+        const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9AAFA4)),
       ],
     ),
   );
@@ -455,32 +512,38 @@ class _HomeTodayClassCard extends StatelessWidget {
 class _HomeTaskPreview extends StatelessWidget {
   final String title, course, deadline;
   final Color deadlineBackground, deadlineForeground;
+
   const _HomeTaskPreview({
-    required this.title, required this.course, required this.deadline,
-    required this.deadlineBackground, required this.deadlineForeground,
+    required this.title,
+    required this.course,
+    required this.deadline,
+    required this.deadlineBackground,
+    required this.deadlineForeground,
   });
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 82,
-    padding: const EdgeInsets.fromLTRB(15, 13, 14, 10),
+    padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
     decoration: BoxDecoration(
       color: cardWhite,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(17),
+      border: Border.all(color: const Color(0xFFE8EFEB)),
       boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha:.045), blurRadius: 14,
+        color: darkText.withValues(alpha:.04), blurRadius: 14,
         offset: const Offset(0, 4),
       )],
     ),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 20, height: 20,
+          width: 22, height: 22,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
+            color: const Color(0xFFF7FAF8),
             border: Border.all(color: const Color(0xFF9AAFA4), width: 1.5),
           ),
+          child: const Icon(Icons.check, size: 13, color: Colors.transparent),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -488,31 +551,37 @@ class _HomeTaskPreview extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
-              const Spacer(),
-              Row(
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: darkText)),
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 7,
+                runSpacing: 5,
                 children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F6F3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(course, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10, color: mutedText, fontWeight: FontWeight.w500)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F6F3),
+                      borderRadius: BorderRadius.circular(10),
                     ),
+                    child: Text(course, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, color: mutedText, fontWeight: FontWeight.w500)),
                   ),
-                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
                       color: deadlineBackground,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(deadline, style: TextStyle(
-                      fontSize: 10, color: deadlineForeground, fontWeight: FontWeight.w600,
-                    )),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.schedule_rounded, size: 11, color: deadlineForeground),
+                        const SizedBox(width: 4),
+                        Text(deadline, style: TextStyle(
+                          fontSize: 10, color: deadlineForeground, fontWeight: FontWeight.w600,
+                        )),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -1041,7 +1110,7 @@ class _FinanceSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: const LinearGradient(colors: [Color(0xFF245D46), Color(0xFF377653)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: green.withValues(alpha:.16), blurRadius: 18, offset: const Offset(0, 7))],
+        boxShadow: [BoxShadow(color: green.withValues(alpha: .16), blurRadius: 18, offset: const Offset(0, 7))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('TOTAL SALDO', style: TextStyle(fontSize: 10, color: Color(0xFFDDF3E8), fontWeight: FontWeight.w600)),
