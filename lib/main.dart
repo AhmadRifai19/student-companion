@@ -278,7 +278,7 @@ class _HomeFinanceCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [BoxShadow(
-          color: green.withValues(alpha: .20), blurRadius: 22,
+          color: green.withValues(alpha:.20), blurRadius: 22,
           offset: const Offset(0, 9),
         )],
       ),
@@ -290,7 +290,7 @@ class _HomeFinanceCard extends StatelessWidget {
               width: 142, height: 142,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: .07), width: 22),
+                border: Border.all(color: Colors.white.withValues(alpha:.07), width: 22),
               ),
             ),
           ),
@@ -316,7 +316,7 @@ class _HomeFinanceCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .13),
+                        color: Colors.white.withValues(alpha:.13),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Row(
@@ -340,8 +340,8 @@ class _HomeFinanceCard extends StatelessWidget {
                 height: 119,
                 padding: const EdgeInsets.fromLTRB(14, 13, 10, 10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .11),
-                  border: Border.all(color: Colors.white.withValues(alpha: .10)),
+                  color: Colors.white.withValues(alpha:.11),
+                  border: Border.all(color: Colors.white.withValues(alpha:.10)),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: FittedBox(
@@ -363,7 +363,7 @@ class _HomeFinanceCard extends StatelessWidget {
                         )),
                       ),
                       const SizedBox(height: 10),
-                      Container(height: 1, color: Colors.white.withValues(alpha: .24)),
+                      Container(height: 1, color: Colors.white.withValues(alpha:.24)),
                       const SizedBox(height: 9),
                       const Text('Sisa Budget', style: TextStyle(
                         color: Color(0xFFDDF3E8), fontSize: 10,
@@ -439,7 +439,7 @@ class _HomeTodayClassCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: const Color(0xFFE8EFEB)),
       boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha: .045), blurRadius: 16,
+        color: darkText.withValues(alpha:.045), blurRadius: 16,
         offset: const Offset(0, 5),
       )],
     ),
@@ -520,7 +520,7 @@ class _HomeTaskPreview extends StatelessWidget {
       borderRadius: BorderRadius.circular(17),
       border: Border.all(color: const Color(0xFFE8EFEB)),
       boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha: .04), blurRadius: 14,
+        color: darkText.withValues(alpha:.04), blurRadius: 14,
         offset: const Offset(0, 4),
       )],
     ),
@@ -979,7 +979,7 @@ class _FinancePageState extends State<FinancePage> {
             const SizedBox(height: 18),
             Container(
               height: 42, padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .025), blurRadius: 12, offset: const Offset(0, 3))]),
+              decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]),
               child: Row(children: List.generate(3, (index) {
                 const labels = ['Transaksi', 'Statistik', 'Anggaran'];
                 const icons = [Icons.receipt_long_outlined, Icons.pie_chart_outline, Icons.bar_chart_rounded];
@@ -1159,7 +1159,7 @@ class _TimelineClass extends StatelessWidget {
                 color: const Color(0xFF457B9D),
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
-                boxShadow: [BoxShadow(color: const Color(0xFF457B9D).withValues(alpha: .18), blurRadius: 0, spreadRadius: 2)],
+                boxShadow: [BoxShadow(color: const Color(0xFF457B9D).withValues(alpha:.18), blurRadius: 0, spreadRadius: 2)],
               ),
             ),
             Expanded(child: Container(width: 2, color: const Color(0xFFC7DDE8))),
@@ -1172,8 +1172,8 @@ class _TimelineClass extends StatelessWidget {
             decoration: BoxDecoration(
               color: cardWhite,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: softBorder.withValues(alpha: .65)),
-              boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha: .045), blurRadius: 14, offset: const Offset(0, 5))],
+              border: Border.all(color: softBorder.withValues(alpha:.65)),
+              boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.045), blurRadius: 14, offset: const Offset(0, 5))],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText)),
@@ -1227,7 +1227,7 @@ class _TaskCard extends StatelessWidget {
     return Container(
       height: 110,
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
-      decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .035), blurRadius: 12, offset: const Offset(0, 4))]),
+      decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 4))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           SizedBox(width: 22, height: 22, child: Checkbox(value: isCompleted, onChanged: (value) => onChanged(value ?? false), activeColor: green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
@@ -1260,7 +1260,7 @@ class _TransactionTile extends StatelessWidget {
     height: 62,
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.symmetric(horizontal: 14),
-    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .03), blurRadius: 10, offset: const Offset(0, 3))]),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.03), blurRadius: 10, offset: const Offset(0, 3))]),
     child: Row(children: [
       Container(width: 40, height: 40, decoration: BoxDecoration(color: data.isIncome ? lightGreen : const Color(0xFFFDEEE9), shape: BoxShape.circle), child: Icon(data.icon, size: 20, color: data.isIncome ? green : const Color(0xFFA64837))),
       const SizedBox(width: 12),
