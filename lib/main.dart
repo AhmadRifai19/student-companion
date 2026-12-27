@@ -689,55 +689,96 @@ class TasksPage extends StatefulWidget {
 
 class _TasksPageState extends State<TasksPage> {
   int filter = 0;
+  bool searching = false;
+  final searchController = TextEditingController();
   final filters = const ['Semua', 'Minggu Ini', 'Prioritas Tinggi', 'Selesai'];
   final completed = <int>{3};
-
-  final tasks = const [
-    _TaskData('Laporan basis data', 'Basis Data', '28 Des 2026 • 23:59', 'Tinggi'),
-    _TaskData('Prototipe aplikasi', 'Pemrograman Mobile', '30 Des 2026 • 17:00', 'Sedang'),
-    _TaskData('Baca materi jaringan', 'Jaringan Komputer', '02 Jan 2027 • 20:00', 'Rendah'),
-    _TaskData('Rangkuman pertemuan', 'Sistem Informasi', '24 Des 2026 • 16:00', 'Rendah'),
+  final List<_TaskData> tasks = [
+    const _TaskData('Laporan basis data', 'Basis Data', '28 Des 2026 • 23:59', 'Tinggi'),
+    const _TaskData('Prototipe aplikasi', 'Pemrograman Mobile', '30 Des 2026 • 17:00', 'Sedang'),
+    const _TaskData('Baca materi jaringan', 'Jaringan Komputer', '02 Jan 2027 • 20:00', 'Rendah'),
+    const _TaskData('Rangkuman pertemuan', 'Sistem Informasi', '24 Des 2026 • 16:00', 'Rendah'),
   ];
 
   @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> addTask() async {
+    final title = TextEditingController();
+    final course = TextEditingController();
+    final deadline = TextEditingController(text: '05 Jan 2027 • 23:59');
+    String priority = 'Sedang';
+    final result = await showDialog<_TaskData>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Tambah Tugas', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          _DialogField(controller: title, label: 'Nama tugas'),
+          _DialogField(controller: course, label: 'Mata kuliah'),
+          _DialogField(controller: deadline, label: 'Deadline'),
+          DropdownButtonFormField<String>(value: priority, decoration: InputDecoration(labelText: 'Prioritas', filled: true, fillColor: pageBg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none)), items: const ['Tinggi', 'Sedang', 'Rendah'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setDialogState(() => priority = v ?? 'Sedang')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
+          ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: green), onPressed: () {
+            if (title.text.trim().isEmpty || course.text.trim().isEmpty) return;
+            Navigator.pop(dialogContext, _TaskData(title.text.trim(), course.text.trim(), deadline.text.trim(), priority));
+          }, child: const Text('Simpan', style: TextStyle(color: Colors.white))),
+        ],
+      )),
+    );
+    title.dispose(); course.dispose(); deadline.dispose();
+    if (result != null && mounted) {
+      setState(() {
+        final shifted = completed.map((index) => index + 1).toSet();
+        completed..clear()..addAll(shifted);
+        tasks.insert(0, result);
+        filter = 0;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil ditambahkan.')));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final waitingCount = tasks.length - completed.length;
     final visible = tasks.asMap().entries.where((entry) {
-      if (filter == 3) return completed.contains(entry.key);
-      if (filter == 2) return entry.value.priority == 'Tinggi';
-      if (filter == 1) return entry.key < 3;
+      final task = entry.value;
+      final isDone = completed.contains(entry.key);
+      final matchesSearch = '${task.title} ${task.course}'.toLowerCase().contains(searchController.text.toLowerCase());
+      if (!matchesSearch) return false;
+      if (filter == 3) return isDone;
+      if (filter == 2) return task.priority == 'Tinggi' && !isDone;
+      if (filter == 1) return entry.key < 3 && !isDone;
       return true;
     }).toList();
 
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+        padding: const EdgeInsets.fromLTRB(19, 8, 19, 100),
         children: [
           Row(children: [
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Tugas Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
-              SizedBox(height: 5),
-              Text('3 tugas menunggu', style: TextStyle(fontSize: 12, color: mutedText)),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Tugas Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
+              const SizedBox(height: 5),
+              Text('$waitingCount tugas menunggu', style: const TextStyle(fontSize: 12, color: mutedText)),
             ])),
-            _CircleButton(icon: Icons.search, onTap: () {}),
+            _CircleButton(icon: searching ? Icons.close : Icons.search, onTap: () => setState(() { searching = !searching; searchController.clear(); })),
           ]),
+          if (searching) ...[
+            const SizedBox(height: 14),
+            TextField(controller: searchController, onChanged: (_) => setState(() {}), autofocus: true, decoration: InputDecoration(hintText: 'Cari nama tugas atau mata kuliah', prefixIcon: const Icon(Icons.search, color: green), filled: true, fillColor: cardWhite, contentPadding: const EdgeInsets.symmetric(vertical: 12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
+          ],
           const SizedBox(height: 18),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: List.generate(filters.length, (index) => Padding(
-              padding: const EdgeInsets.only(right: 7),
-              child: GestureDetector(
-                onTap: () => setState(() => filter = index),
-                child: Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: filter == index ? green : cardWhite, borderRadius: BorderRadius.circular(18)),
-                  child: Text(filters[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: filter == index ? Colors.white : mutedText)),
-                ),
-              ),
-            ))),
-          ),
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: List.generate(filters.length, (index) => Padding(
+            padding: const EdgeInsets.only(right: 7),
+            child: GestureDetector(onTap: () => setState(() => filter = index), child: Container(height: 34, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center, decoration: BoxDecoration(color: filter == index ? green : cardWhite, borderRadius: BorderRadius.circular(18)), child: Text(filters[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: filter == index ? Colors.white : mutedText))))),
+          ))),
           const SizedBox(height: 22),
           Row(children: [
             const Text('Tugas kamu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
@@ -745,16 +786,15 @@ class _TasksPageState extends State<TasksPage> {
             Text('${visible.length} tugas', style: const TextStyle(fontSize: 11, color: mutedText)),
           ]),
           const SizedBox(height: 12),
-          ...visible.map((entry) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _TaskCard(
-              data: entry.value,
-              isCompleted: completed.contains(entry.key),
-              onChanged: (value) => setState(() {
-                value ? completed.add(entry.key) : completed.remove(entry.key);
-              }),
-            ),
-          )),
+          if (visible.isEmpty)
+            const _EmptyState(title: 'Tidak ada tugas', subtitle: 'Belum ada tugas yang sesuai dengan filter ini.', icon: Icons.task_alt_outlined)
+          else
+            ...visible.map((entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 11),
+              child: _TaskCard(data: entry.value, isCompleted: completed.contains(entry.key), onChanged: (value) => setState(() { value ? completed.add(entry.key) : completed.remove(entry.key); })),
+            )),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: addTask, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah tugas'), style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(vertical: 13))),
         ],
       ),
     );
