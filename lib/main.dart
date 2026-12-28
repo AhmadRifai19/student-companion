@@ -266,7 +266,8 @@ class _HomePageState extends State<HomePage> {
         ? ((totalExpense / totalIncome) * 100).toDouble().clamp(0.0, 100.0).toDouble()
         : 0.0;
     final firstClass = classes.isNotEmpty ? classes.first : null;
-    final upcomingTasks = tasks.length > 2 ? tasks.take(2).toList() : tasks;
+    final pendingTasks = tasks.where((task) => !task.isCompleted).toList();
+    final upcomingTasks = pendingTasks.length > 2 ? pendingTasks.take(2).toList() : pendingTasks;
 
     return SafeArea(
       bottom: false,
@@ -325,12 +326,14 @@ class _HomePageState extends State<HomePage> {
             title: 'Tugas Terdekat', action: 'Lihat semua', onTap: widget.onTasks,
           ),
           const SizedBox(height: 12),
-          if (upcomingTasks.isEmpty)
-            _HomeTaskEmptyState()
+          if (tasks.isEmpty)
+            const _HomeTaskEmptyState()
+          else if (pendingTasks.isEmpty)
+            const _HomeTaskAllCompleted()
           else ...[
             for (final task in upcomingTasks) ...[
               if (task != upcomingTasks.last) const SizedBox(height: 10),
-              _HomeTaskPreview(item: task, deadlineText: formatTaskDeadline(task)),
+              _HomeTaskPreview(item: task, deadlineText: formatTaskDeadline(task), isCompleted: task.isCompleted),
             ],
           ],
         ],
@@ -611,10 +614,12 @@ class _HomeTodayClassCard extends StatelessWidget {
 class _HomeTaskPreview extends StatelessWidget {
   final TaskData item;
   final String deadlineText;
+  final bool isCompleted;
 
   const _HomeTaskPreview({
     required this.item,
     required this.deadlineText,
+    this.isCompleted = false,
   });
 
   @override
@@ -648,10 +653,10 @@ class _HomeTaskPreview extends StatelessWidget {
             width: 22, height: 22,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFFF7FAF8),
-              border: Border.all(color: const Color(0xFF9AAFA4), width: 1.5),
+              color: isCompleted ? green : const Color(0xFFF7FAF8),
+              border: Border.all(color: isCompleted ? green : const Color(0xFF9AAFA4), width: 1.5),
             ),
-            child: const Icon(Icons.check, size: 13, color: Colors.transparent),
+            child: isCompleted ? const Icon(Icons.check, size: 13, color: Colors.white) : const Icon(Icons.check, size: 13, color: Colors.transparent),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -708,7 +713,17 @@ class _HomeTaskEmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(18)),
-    child: const Center(child: Text('Belum ada tugas terdekat.', style: TextStyle(fontSize: 13, color: mutedText))),
+    child: const Center(child: Text('Belum ada tugas.', style: TextStyle(fontSize: 13, color: mutedText))),
+  );
+}
+
+class _HomeTaskAllCompleted extends StatelessWidget {
+  const _HomeTaskAllCompleted();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(18)),
+    child: const Center(child: Text('Semua tugas selesai!', style: TextStyle(fontSize: 13, color: green, fontWeight: FontWeight.w600))),
   );
 }
 
@@ -951,27 +966,8 @@ class _TasksPageState extends State<TasksPage> {
   bool searching = false;
   final searchController = TextEditingController();
   final filters = const ['Semua', 'Minggu Ini', 'Prioritas Tinggi', 'Selesai'];
-  final completed = <int>{};
   List<TaskData> tasks = [];
   StreamSubscription<List<TaskData>>? _taskSub;
-
-  int _taskIndexById(int? id) {
-    if (id == null) return -1;
-    for (var i = 0; i < tasks.length; i += 1) {
-      if (tasks[i].id == id) return i;
-    }
-    return -1;
-  }
-
-  void _applyCompleted(TaskData task, bool isDone) {
-    final index = _taskIndexById(task.id);
-    if (index == -1) return;
-    if (isDone) {
-      completed.add(index);
-    } else {
-      completed.remove(index);
-    }
-  }
 
   @override
   void initState() {
@@ -1111,30 +1107,13 @@ class _TasksPageState extends State<TasksPage> {
   }
 
   Future<void> toggleCompleted(TaskData task, bool isDone) async {
-    if (task.id == null) {
-      final index = _taskIndexById(task.id);
-      if (index != -1) {
-        if (isDone) {
-          completed.add(index);
-        } else {
-          completed.remove(index);
-        }
-      }
-      return;
-    }
+    if (task.id == null) return;
 
     final success = await SupabaseService.setTaskCompleted(task.id!, isDone);
     if (success) {
       final refreshed = await SupabaseService.fetchTasks();
       if (mounted) {
-        setState(() {
-          tasks = refreshed;
-          if (isDone) {
-            _applyCompleted(task, true);
-          } else {
-            _applyCompleted(task, false);
-          }
-        });
+        setState(() => tasks = refreshed);
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1152,10 +1131,10 @@ class _TasksPageState extends State<TasksPage> {
 
   @override
   Widget build(BuildContext context) {
-    final waitingCount = tasks.length - completed.length;
+    final waitingCount = tasks.where((t) => !t.isCompleted).length;
     final visible = tasks.asMap().entries.where((entry) {
       final task = entry.value;
-      final isDone = completed.contains(entry.key);
+      final isDone = task.isCompleted;
       final matchesSearch = '${task.title} ${task.course}'.toLowerCase().contains(searchController.text.toLowerCase());
       if (!matchesSearch) return false;
       if (filter == 3) return isDone;
@@ -1219,7 +1198,7 @@ class _TasksPageState extends State<TasksPage> {
               padding: const EdgeInsets.only(bottom: 11),
               child: TaskCard(
                 data: entry.value,
-                isCompleted: completed.contains(entry.key),
+                isCompleted: entry.value.isCompleted,
                 onChanged: (value) => toggleCompleted(entry.value, value),
                 onEdit: () => editTask(entry.value),
                 onDelete: () => deleteTask(entry.value),
