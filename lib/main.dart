@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'models/models.dart';
 import 'services/supabase_service.dart';
@@ -604,25 +605,37 @@ class _SchedulePageState extends State<SchedulePage> {
   final monthNames = const ['Desember', 'Desember', 'Desember', 'Desember', 'Januari', 'Januari'];
 
   List<ClassData> schedule = [];
+  StreamSubscription<List<ClassData>>? _classSub;
 
   @override
   void initState() {
     super.initState();
-    SupabaseService.fetchClasses().then((fetchedClasses) => setState(() => schedule = fetchedClasses));
+    _classSub = SupabaseService.classesStream.listen((fetchedClasses) {
+      if (mounted) setState(() => schedule = fetchedClasses);
+    });
+    SupabaseService.fetchClasses().then((fetchedClasses) {
+      if (mounted) setState(() => schedule = fetchedClasses);
+    });
   }
 
-  Future<void> _showAddClassDialog() async {
-    final titleController = TextEditingController();
-    final roomController = TextEditingController();
-    final lecturerController = TextEditingController();
-    final startController = TextEditingController(text: '08:00');
-    final endController = TextEditingController(text: '09:40');
+  @override
+  void dispose() {
+    _classSub?.cancel();
+    super.dispose();
+  }
+
+  Future<ClassData?> _showClassDialog({ClassData? initial, required String title}) async {
+    final titleController = TextEditingController(text: initial?.title ?? '');
+    final roomController = TextEditingController(text: initial?.room ?? '');
+    final lecturerController = TextEditingController(text: initial?.lecturer ?? '');
+    final startController = TextEditingController(text: initial?.start ?? '08:00');
+    final endController = TextEditingController(text: initial?.end ?? '09:40');
 
     final result = await showDialog<ClassData>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Tambah jadwal', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        title: Text(title, style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             _DialogField(controller: titleController, label: 'Nama mata kuliah'),
@@ -645,6 +658,7 @@ class _SchedulePageState extends State<SchedulePage> {
                 startController.text.trim(), endController.text.trim(),
                 titleController.text.trim(), roomController.text.trim().isEmpty ? 'Belum ditentukan' : roomController.text.trim(),
                 lecturerController.text.trim().isEmpty ? 'Dosen belum ditentukan' : lecturerController.text.trim(),
+                id: initial?.id,
               ));
             },
             child: const Text('Simpan'),
@@ -653,17 +667,58 @@ class _SchedulePageState extends State<SchedulePage> {
       ),
     );
 
-    if (result != null && mounted) {
-      await SupabaseService.addClass(result);
-      final refreshed = await SupabaseService.fetchClasses();
-      setState(() => schedule = refreshed);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil ditambahkan.')));
-    }
     titleController.dispose();
     roomController.dispose();
     lecturerController.dispose();
     startController.dispose();
     endController.dispose();
+    return result;
+  }
+
+  Future<void> _showAddClassDialog() async {
+    final result = await _showClassDialog(title: 'Tambah jadwal');
+    if (result != null && mounted) {
+      await SupabaseService.addClass(result);
+      final refreshed = await SupabaseService.fetchClasses();
+      if (mounted) setState(() => schedule = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil ditambahkan.')));
+    }
+  }
+
+  Future<void> editClass(ClassData item) async {
+    final result = await _showClassDialog(initial: item, title: 'Edit jadwal');
+    if (result != null && mounted) {
+      await SupabaseService.updateClass(result);
+      final refreshed = await SupabaseService.fetchClasses();
+      if (mounted) setState(() => schedule = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil diperbarui.')));
+    }
+  }
+
+  Future<void> deleteClass(ClassData item) async {
+    if (item.id == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Hapus jadwal', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        content: Text('Apakah kamu yakin ingin menghapus kelas ${item.title}? Tindakan ini tidak dapat dibatalkan.', style: const TextStyle(fontSize: 13, color: mutedText)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFA64837)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await SupabaseService.deleteClass(item.id!);
+      final refreshed = await SupabaseService.fetchClasses();
+      if (mounted) setState(() => schedule = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil dihapus.')));
+    }
   }
 
   @override
@@ -714,6 +769,8 @@ class _SchedulePageState extends State<SchedulePage> {
             ...classes.map((item) => _TimelineClass(
               time: item.start, end: item.end, title: item.title,
               room: item.room, lecturer: item.lecturer,
+              onEdit: () => editClass(item),
+              onDelete: () => deleteClass(item),
             )),
         ],
       ),
@@ -756,29 +813,36 @@ class _TasksPageState extends State<TasksPage> {
   final filters = const ['Semua', 'Minggu Ini', 'Prioritas Tinggi', 'Selesai'];
   final completed = <int>{};
   List<TaskData> tasks = [];
+  StreamSubscription<List<TaskData>>? _taskSub;
 
   @override
   void initState() {
     super.initState();
-    SupabaseService.fetchTasks().then((fetchedTasks) => setState(() => tasks = fetchedTasks));
+    _taskSub = SupabaseService.tasksStream.listen((fetchedTasks) {
+      if (mounted) setState(() => tasks = fetchedTasks);
+    });
+    SupabaseService.fetchTasks().then((fetchedTasks) {
+      if (mounted) setState(() => tasks = fetchedTasks);
+    });
   }
 
   @override
   void dispose() {
+    _taskSub?.cancel();
     searchController.dispose();
     super.dispose();
   }
 
-  Future<void> addTask() async {
-    final title = TextEditingController();
-    final course = TextEditingController();
-    final deadline = TextEditingController(text: '05 Jan 2027 • 23:59');
-    String priority = 'Sedang';
+  Future<TaskData?> _showTaskDialog({TaskData? initial}) async {
+    final title = TextEditingController(text: initial?.title ?? '');
+    final course = TextEditingController(text: initial?.course ?? '');
+    final deadline = TextEditingController(text: initial?.deadline ?? '05 Jan 2027 • 23:59');
+    String priority = initial?.priority ?? 'Sedang';
     final result = await showDialog<TaskData>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Tambah Tugas', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        title: Text(initial == null ? 'Tambah Tugas' : 'Edit Tugas', style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           _DialogField(controller: title, label: 'Nama tugas'),
           _DialogField(controller: course, label: 'Mata kuliah'),
@@ -789,20 +853,63 @@ class _TasksPageState extends State<TasksPage> {
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
           ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: green), onPressed: () {
             if (title.text.trim().isEmpty || course.text.trim().isEmpty) return;
-            Navigator.pop(dialogContext, TaskData(title.text.trim(), course.text.trim(), deadline.text.trim(), priority));
+            Navigator.pop(dialogContext, TaskData(title.text.trim(), course.text.trim(), deadline.text.trim(), priority, id: initial?.id));
           }, child: const Text('Simpan', style: TextStyle(color: Colors.white))),
         ],
       )),
     );
     title.dispose(); course.dispose(); deadline.dispose();
+    return result;
+  }
+
+  Future<void> addTask() async {
+    final result = await _showTaskDialog();
     if (result != null && mounted) {
       await SupabaseService.addTask(result);
       final refreshed = await SupabaseService.fetchTasks();
-      setState(() {
-        tasks = refreshed;
-        filter = 0;
-      });
+      if (mounted) {
+        setState(() {
+          tasks = refreshed;
+          filter = 0;
+        });
+      }
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil ditambahkan.')));
+    }
+  }
+
+  Future<void> editTask(TaskData task) async {
+    final result = await _showTaskDialog(initial: task);
+    if (result != null && mounted) {
+      await SupabaseService.updateTask(result);
+      final refreshed = await SupabaseService.fetchTasks();
+      if (mounted) setState(() => tasks = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil diperbarui.')));
+    }
+  }
+
+  Future<void> deleteTask(TaskData task) async {
+    if (task.id == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Hapus tugas', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        content: Text('Apakah kamu yakin ingin menghapus "${task.title}"? Tindakan ini tidak dapat dibatalkan.', style: const TextStyle(fontSize: 13, color: mutedText)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFA64837)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await SupabaseService.deleteTask(task.id!);
+      final refreshed = await SupabaseService.fetchTasks();
+      if (mounted) setState(() => tasks = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil dihapus.')));
     }
   }
 
@@ -873,7 +980,13 @@ class _TasksPageState extends State<TasksPage> {
           else
             ...visible.map((entry) => Padding(
               padding: const EdgeInsets.only(bottom: 11),
-              child: TaskCard(data: entry.value, isCompleted: completed.contains(entry.key), onChanged: (value) => setState(() { value ? completed.add(entry.key) : completed.remove(entry.key); })),
+              child: TaskCard(
+                data: entry.value,
+                isCompleted: completed.contains(entry.key),
+                onChanged: (value) => setState(() { value ? completed.add(entry.key) : completed.remove(entry.key); }),
+                onEdit: () => editTask(entry.value),
+                onDelete: () => deleteTask(entry.value),
+              ),
             )),
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: addTask, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah tugas'), style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(vertical: 13))),
@@ -895,28 +1008,39 @@ class _FinancePageState extends State<FinancePage> {
   int transactionFilter = 0;
   final searchController = TextEditingController();
   List<TransactionData> transactions = [];
+  StreamSubscription<List<TransactionData>>? _transactionSub;
 
   @override
   void initState() {
     super.initState();
-    SupabaseService.fetchTransactions().then((fetchedTransactions) => setState(() => transactions = fetchedTransactions));
+    _transactionSub = SupabaseService.transactionsStream.listen((fetchedTransactions) {
+      if (mounted) setState(() => transactions = fetchedTransactions);
+    });
+    SupabaseService.fetchTransactions().then((fetchedTransactions) {
+      if (mounted) setState(() => transactions = fetchedTransactions);
+    });
   }
 
   @override
   void dispose() {
+    _transactionSub?.cancel();
     searchController.dispose();
     super.dispose();
   }
 
-  Future<void> addTransaction() async {
-    final titleController = TextEditingController();
-    final amountController = TextEditingController();
-    bool isIncome = false;
+  String _formatRupiah(int amount) =>
+      amount.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.');
+
+  Future<TransactionData?> _showTransactionDialog({TransactionData? initial}) async {
+    final titleController = TextEditingController(text: initial?.title ?? '');
+    final rawAmount = initial == null ? '' : (initial.amount.replaceAll(RegExp(r'[^0-9]'), ''));
+    final amountController = TextEditingController(text: rawAmount);
+    bool isIncome = initial?.isIncome ?? false;
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text('Tambah Transaksi', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        title: Text(initial == null ? 'Tambah Transaksi' : 'Edit Transaksi', style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: titleController, decoration: const InputDecoration(labelText: 'Nama transaksi', hintText: 'Contoh: Makan siang')),
           const SizedBox(height: 10),
@@ -934,22 +1058,70 @@ class _FinancePageState extends State<FinancePage> {
         ],
       )),
     );
-    if (saved == true && titleController.text.trim().isNotEmpty && (int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0) > 0) {
+    final isValid = titleController.text.trim().isNotEmpty && (int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0) > 0;
+    if (saved == true && isValid) {
       final amount = int.parse(amountController.text.replaceAll('.', '').replaceAll(',', ''));
-      setState(() {
-        transactions.insert(0, TransactionData(
-          titleController.text.trim(), '27 Des 2026', '${isIncome ? '+' : '−'} Rp ${amount.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.')}',
-          isIncome, isIncome ? Icons.payments_outlined : Icons.receipt_long_outlined,
-        ));
-      });
+      final formatted = '${isIncome ? '+' : '−'} Rp ${_formatRupiah(amount)}';
+      return TransactionData(
+        titleController.text.trim(),
+        initial?.date ?? '27 Des 2026',
+        formatted,
+        isIncome,
+        isIncome ? Icons.payments_outlined : Icons.receipt_long_outlined,
+        id: initial?.id,
+      );
+    }
+    return null;
+  }
+
+  Future<void> addTransaction() async {
+    final result = await _showTransactionDialog();
+    if (result != null && mounted) {
+      await SupabaseService.addTransaction(result);
+      final refreshed = await SupabaseService.fetchTransactions();
+      if (mounted) setState(() => transactions = refreshed);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Transaksi berhasil ditambahkan.')));
     }
-    titleController.dispose();
-    amountController.dispose();
+  }
+
+  Future<void> editTransaction(TransactionData item) async {
+    final result = await _showTransactionDialog(initial: item);
+    if (result != null && mounted) {
+      await SupabaseService.updateTransaction(result);
+      final refreshed = await SupabaseService.fetchTransactions();
+      if (mounted) setState(() => transactions = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Transaksi berhasil diperbarui.')));
+    }
+  }
+
+  Future<void> deleteTransaction(TransactionData item) async {
+    if (item.id == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Hapus transaksi', style: TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        content: Text('Apakah kamu yakin ingin menghapus "${item.title}"? Tindakan ini tidak dapat dibatalkan.', style: const TextStyle(fontSize: 13, color: mutedText)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFA64837)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await SupabaseService.deleteTransaction(item.id!);
+      final refreshed = await SupabaseService.fetchTransactions();
+      if (mounted) setState(() => transactions = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Transaksi berhasil dihapus.')));
+    }
   }
 
   void showTransaction(TransactionData item) {
-    showModalBottomSheet(context: context, backgroundColor: cardWhite, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))), builder: (context) => Padding(
+    showModalBottomSheet(context: context, backgroundColor: cardWhite, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))), builder: (sheetContext) => Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Detail Transaksi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: darkText)),
@@ -961,6 +1133,26 @@ class _FinancePageState extends State<FinancePage> {
         Center(child: Text(item.amount, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: item.isIncome ? green : const Color(0xFFA64837)))),
         const SizedBox(height: 8),
         Center(child: Text(item.date, style: const TextStyle(fontSize: 12, color: mutedText))),
+        const SizedBox(height: 20),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () { Navigator.pop(sheetContext); editTransaction(item); },
+              icon: const Icon(Icons.edit_outlined, size: 17),
+              label: const Text('Edit'),
+              style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 11)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () { Navigator.pop(sheetContext); deleteTransaction(item); },
+              icon: const Icon(Icons.delete_outline, size: 17),
+              label: const Text('Hapus'),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFA64837), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 11)),
+            ),
+          ),
+        ]),
       ]),
     ));
   }
@@ -1132,7 +1324,9 @@ class _AmountLabel extends StatelessWidget {
 
 class _TimelineClass extends StatelessWidget {
   final String time, end, title, room, lecturer;
-  const _TimelineClass({required this.time, required this.end, required this.title, required this.room, required this.lecturer});
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  const _TimelineClass({required this.time, required this.end, required this.title, required this.room, required this.lecturer, required this.onEdit, required this.onDelete});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1174,7 +1368,28 @@ class _TimelineClass extends StatelessWidget {
               boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.045), blurRadius: 14, offset: const Offset(0, 5))],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText)),
+              Row(children: [
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText))),
+                PopupMenuButton<String>(
+                  tooltip: 'Aksi',
+                  padding: EdgeInsets.zero,
+                  iconSize: 18,
+                  icon: const Icon(Icons.more_vert, color: mutedText),
+                  style: IconButton.styleFrom(minimumSize: const Size(32, 32), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      onEdit();
+                    }
+                    if (value == 'delete') {
+                      onDelete();
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'edit', height: 36, child: Row(children: [Icon(Icons.edit_outlined, size: 16), SizedBox(width: 8), Text('Edit', style: TextStyle(fontSize: 12, color: darkText))])),
+                    PopupMenuItem(value: 'delete', height: 36, child: Row(children: [Icon(Icons.delete_outline, size: 16, color: Color(0xFFA64837)), SizedBox(width: 8), Text('Hapus', style: TextStyle(fontSize: 12, color: Color(0xFFA64837)))])),
+                  ],
+                ),
+              ]),
               const SizedBox(height: 12),
               Row(children: [
                 const Icon(Icons.location_on_outlined, size: 15, color: mutedText),
@@ -1216,7 +1431,9 @@ class TaskCard extends StatelessWidget {
   final TaskData data;
   final bool isCompleted;
   final ValueChanged<bool> onChanged;
-  const TaskCard({super.key, required this.data, required this.isCompleted, required this.onChanged});
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  const TaskCard({super.key, required this.data, required this.isCompleted, required this.onChanged, required this.onEdit, required this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -1276,11 +1493,31 @@ class TaskCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Container(
-            constraints: const BoxConstraints(minWidth: 62),
+            constraints: const BoxConstraints(minWidth: 52),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
             decoration: BoxDecoration(color: priorityBg, borderRadius: BorderRadius.circular(12)),
             child: Text(data.priority, style: TextStyle(fontSize: 10, color: priorityFg, fontWeight: FontWeight.w600)),
+          ),
+          const SizedBox(width: 4),
+          PopupMenuButton<String>(
+            tooltip: 'Aksi',
+            padding: EdgeInsets.zero,
+            iconSize: 18,
+            icon: const Icon(Icons.more_vert, color: mutedText),
+            style: IconButton.styleFrom(minimumSize: const Size(30, 30), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            onSelected: (value) {
+              if (value == 'edit') {
+                onEdit();
+              }
+              if (value == 'delete') {
+                onDelete();
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'edit', height: 36, child: Row(children: [Icon(Icons.edit_outlined, size: 16), SizedBox(width: 8), Text('Edit', style: TextStyle(fontSize: 12, color: darkText))])),
+              PopupMenuItem(value: 'delete', height: 36, child: Row(children: [Icon(Icons.delete_outline, size: 16, color: Color(0xFFA64837)), SizedBox(width: 8), Text('Hapus', style: TextStyle(fontSize: 12, color: Color(0xFFA64837)))])),
+            ],
           ),
         ]),
         Padding(
