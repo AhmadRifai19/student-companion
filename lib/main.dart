@@ -202,6 +202,8 @@ class _HomePageState extends State<HomePage> {
   List<TaskData> tasks = [];
   List<ClassData> classes = [];
   List<TransactionData> transactions = [];
+  bool loading = true;
+  String? loadError;
   StreamSubscription<List<TaskData>>? _tasksSub;
   StreamSubscription<List<ClassData>>? _classesSub;
   StreamSubscription<List<TransactionData>>? _transactionsSub;
@@ -218,15 +220,22 @@ class _HomePageState extends State<HomePage> {
     _transactionsSub = SupabaseService.transactionsStream.listen((data) {
       if (mounted) setState(() => transactions = data);
     });
-    SupabaseService.fetchTasks().then((data) {
-      if (mounted) setState(() => tasks = data);
-    });
-    SupabaseService.fetchClasses().then((data) {
-      if (mounted) setState(() => classes = data);
-    });
-    SupabaseService.fetchTransactions().then((data) {
-      if (mounted) setState(() => transactions = data);
-    });
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    if (mounted) setState(() => loading = true);
+    await Future.wait([
+      SupabaseService.fetchTasks().then((data) => tasks = data),
+      SupabaseService.fetchClasses().then((data) => classes = data),
+      SupabaseService.fetchTransactions().then((data) => transactions = data),
+    ]);
+    if (mounted) {
+      setState(() {
+        loading = false;
+        loadError = SupabaseService.lastError;
+      });
+    }
   }
 
   @override
@@ -304,36 +313,42 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           const SizedBox(height: 22),
-          GestureDetector(
-            onTap: widget.onFinance,
-            child: _HomeFinanceCard(
-              balanceText: 'Rp ${formatRupiah(balance)}',
-              expenseText: 'Rp ${formatRupiah(totalExpense)}',
-              budgetUsedPercent: budgetUsedPercent,
-            ),
-          ),
-          const SizedBox(height: 24),
-          _HomeSectionHeading(
-            title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: widget.onSchedule,
-          ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: widget.onSchedule,
-            child: _HomeTodayClassCard(item: firstClass),
-          ),
-          const SizedBox(height: 25),
-          _HomeSectionHeading(
-            title: 'Tugas Terdekat', action: 'Lihat semua', onTap: widget.onTasks,
-          ),
-          const SizedBox(height: 12),
-          if (tasks.isEmpty)
-            const _HomeTaskEmptyState()
-          else if (pendingTasks.isEmpty)
-            const _HomeTaskAllCompleted()
+          if (loading)
+            const _LoadingState()
+          else if (loadError != null)
+            _OfflineFallback(message: loadError!, onRetry: _loadData)
           else ...[
-            for (final task in upcomingTasks) ...[
-              if (task != upcomingTasks.last) const SizedBox(height: 10),
-              _HomeTaskPreview(item: task, deadlineText: formatTaskDeadline(task), isCompleted: task.isCompleted),
+            GestureDetector(
+              onTap: widget.onFinance,
+              child: _HomeFinanceCard(
+                balanceText: 'Rp ${formatRupiah(balance)}',
+                expenseText: 'Rp ${formatRupiah(totalExpense)}',
+                budgetUsedPercent: budgetUsedPercent,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _HomeSectionHeading(
+              title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: widget.onSchedule,
+            ),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: widget.onSchedule,
+              child: _HomeTodayClassCard(item: firstClass),
+            ),
+            const SizedBox(height: 25),
+            _HomeSectionHeading(
+              title: 'Tugas Terdekat', action: 'Lihat semua', onTap: widget.onTasks,
+            ),
+            const SizedBox(height: 12),
+            if (tasks.isEmpty)
+              const _HomeTaskEmptyState()
+            else if (pendingTasks.isEmpty)
+              const _HomeTaskAllCompleted()
+            else ...[
+              for (final task in upcomingTasks) ...[
+                if (task != upcomingTasks.last) const SizedBox(height: 10),
+                _HomeTaskPreview(item: task, deadlineText: formatTaskDeadline(task), isCompleted: task.isCompleted),
+              ],
             ],
           ],
         ],
@@ -742,6 +757,8 @@ class _SchedulePageState extends State<SchedulePage> {
   final monthNames = const ['Desember', 'Desember', 'Desember', 'Desember', 'Januari', 'Januari'];
 
   List<ClassData> schedule = [];
+  bool loading = true;
+  String? loadError;
   StreamSubscription<List<ClassData>>? _classSub;
 
   @override
@@ -750,9 +767,19 @@ class _SchedulePageState extends State<SchedulePage> {
     _classSub = SupabaseService.classesStream.listen((fetchedClasses) {
       if (mounted) setState(() => schedule = fetchedClasses);
     });
-    SupabaseService.fetchClasses().then((fetchedClasses) {
-      if (mounted) setState(() => schedule = fetchedClasses);
-    });
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    if (mounted) setState(() => loading = true);
+    final fetchedClasses = await SupabaseService.fetchClasses();
+    if (mounted) {
+      setState(() {
+        schedule = fetchedClasses;
+        loading = false;
+        loadError = SupabaseService.lastError;
+      });
+    }
   }
 
   @override
@@ -915,7 +942,17 @@ class _SchedulePageState extends State<SchedulePage> {
             Text('${classes.length} kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
           ]),
           const SizedBox(height: 17),
-          if (classes.isEmpty)
+          if (loading)
+            const Padding(
+              padding: EdgeInsets.only(top: 55),
+              child: _LoadingState(message: 'Memuat jadwal...'),
+            )
+          else if (loadError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 55),
+              child: _OfflineFallback(message: loadError!, onRetry: _loadData),
+            )
+          else if (classes.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 55),
               child: _EmptyState(title: 'Tidak ada jadwal', subtitle: 'Belum ada kelas yang tercatat untuk hari ini. Tekan tombol + untuk menambahkan jadwal.', icon: Icons.event_available_outlined),
@@ -967,6 +1004,8 @@ class _TasksPageState extends State<TasksPage> {
   final searchController = TextEditingController();
   final filters = const ['Semua', 'Minggu Ini', 'Prioritas Tinggi', 'Selesai'];
   List<TaskData> tasks = [];
+  bool loading = true;
+  String? loadError;
   StreamSubscription<List<TaskData>>? _taskSub;
 
   @override
@@ -975,9 +1014,19 @@ class _TasksPageState extends State<TasksPage> {
     _taskSub = SupabaseService.tasksStream.listen((fetchedTasks) {
       if (mounted) setState(() => tasks = fetchedTasks);
     });
-    SupabaseService.fetchTasks().then((fetchedTasks) {
-      if (mounted) setState(() => tasks = fetchedTasks);
-    });
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    if (mounted) setState(() => loading = true);
+    final fetchedTasks = await SupabaseService.fetchTasks();
+    if (mounted) {
+      setState(() {
+        tasks = fetchedTasks;
+        loading = false;
+        loadError = SupabaseService.lastError;
+      });
+    }
   }
 
   @override
@@ -1191,7 +1240,11 @@ class _TasksPageState extends State<TasksPage> {
             Text('${visible.length} tugas', style: const TextStyle(fontSize: 11, color: mutedText)),
           ]),
           const SizedBox(height: 12),
-          if (visible.isEmpty)
+          if (loading)
+            const _LoadingState(message: 'Memuat tugas...')
+          else if (loadError != null)
+            _OfflineFallback(message: loadError!, onRetry: _loadData)
+          else if (visible.isEmpty)
             const _EmptyState(title: 'Tidak ada tugas', subtitle: 'Belum ada tugas yang sesuai dengan filter ini.', icon: Icons.task_alt_outlined)
           else
             ...visible.map((entry) => Padding(
@@ -1224,6 +1277,8 @@ class _FinancePageState extends State<FinancePage> {
   int transactionFilter = 0;
   final searchController = TextEditingController();
   List<TransactionData> transactions = [];
+  bool loading = true;
+  String? loadError;
   StreamSubscription<List<TransactionData>>? _transactionSub;
 
   @override
@@ -1232,9 +1287,19 @@ class _FinancePageState extends State<FinancePage> {
     _transactionSub = SupabaseService.transactionsStream.listen((fetchedTransactions) {
       if (mounted) setState(() => transactions = fetchedTransactions);
     });
-    SupabaseService.fetchTransactions().then((fetchedTransactions) {
-      if (mounted) setState(() => transactions = fetchedTransactions);
-    });
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    if (mounted) setState(() => loading = true);
+    final fetchedTransactions = await SupabaseService.fetchTransactions();
+    if (mounted) {
+      setState(() {
+        transactions = fetchedTransactions;
+        loading = false;
+        loadError = SupabaseService.lastError;
+      });
+    }
   }
 
   @override
@@ -1455,7 +1520,11 @@ class _FinancePageState extends State<FinancePage> {
               const SizedBox(height: 18),
               Row(children: [const Text('Transaksi terbaru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)), const Spacer(), GestureDetector(onTap: () => setState(() { transactionFilter = 0; searchController.clear(); }), child: const Text('Lihat semua', style: TextStyle(fontSize: 11, color: green, fontWeight: FontWeight.w600)))]),
               const SizedBox(height: 12),
-              if (filtered.isEmpty)
+              if (loading)
+                const _LoadingState(message: 'Memuat transaksi...')
+              else if (loadError != null)
+                _OfflineFallback(message: loadError!, onRetry: _loadData)
+              else if (filtered.isEmpty)
                 const _EmptyState(title: 'Transaksi tidak ditemukan', subtitle: 'Coba ubah kata pencarian atau filter transaksi.', icon: Icons.search_off_outlined)
               else ...[
                 for (final group in <String>['Hari Ini', 'Kemarin', 'Lainnya'])
@@ -1806,6 +1875,67 @@ class TransactionTile extends StatelessWidget {
       const SizedBox(width: 6),
       const Icon(Icons.more_horiz, size: 17, color: mutedText),
     ]),
+  );
+}
+
+class _LoadingState extends StatelessWidget {
+  final String message;
+  const _LoadingState({this.message = 'Memuat data...'});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(28),
+    decoration: BoxDecoration(
+      color: cardWhite,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE8EFEB)),
+    ),
+    child: Column(
+      children: [
+        const SizedBox(
+          height: 34,
+          width: 34,
+          child: CircularProgressIndicator(strokeWidth: 3, color: green),
+        ),
+        const SizedBox(height: 16),
+        Text(message, style: const TextStyle(fontSize: 12, color: mutedText)),
+      ],
+    ),
+  );
+}
+
+class _OfflineFallback extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _OfflineFallback({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: cardWhite,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFFDEEE9)),
+    ),
+    child: Column(
+      children: [
+        const CircleAvatar(
+          radius: 34,
+          backgroundColor: Color(0xFFFDEEE9),
+          child: Icon(Icons.wifi_off_rounded, size: 30, color: Color(0xFFA64837)),
+        ),
+        const SizedBox(height: 16),
+        Text('Tidak bisa memuat data', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkText)),
+        const SizedBox(height: 8),
+        Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: mutedText, height: 1.5)),
+        const SizedBox(height: 16),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: green),
+          onPressed: onRetry,
+          child: const Text('Coba lagi'),
+        ),
+      ],
+    ),
   );
 }
 

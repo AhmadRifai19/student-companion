@@ -29,6 +29,12 @@ class SupabaseService {
 
   static bool get isConfigured => SupabaseConfig.isConfigured && _client != null;
 
+  /// Pesan error terakhir dari operasi fetch. Null jika terakhir sukses.
+  static String? lastError;
+
+  /// True jika Supabase terkonfigurasi dan fetch terakhir tidak gagal.
+  static bool get isConnected => isConfigured && lastError == null;
+
   SupabaseService._internal();
 
   static Future<void> initialize() async {
@@ -83,24 +89,41 @@ class SupabaseService {
     } catch (_) {}
   }
 
+  /// Query mentah satu tabel dengan urutan tertentu. Mengembalikan null jika
+  /// gagal (dan mengisi [lastError]) supaya UI bisa menampilkan fallback.
+  static Future<List<Map<String, dynamic>>?> _query(String table, String orderBy) async {
+    if (!isConfigured || _supabaseClient == null) {
+      lastError = 'Koneksi ke database belum tersedia.';
+      return null;
+    }
+    try {
+      final response = await _supabaseClient!
+          .from(table)
+          .select()
+          .order(orderBy)
+          .timeout(const Duration(seconds: 12));
+      lastError = null;
+      return List<Map<String, dynamic>>.from(response as List);
+    } catch (_) {
+      lastError = 'Gagal memuat data dari server. Periksa koneksi internet.';
+      return null;
+    }
+  }
+
   // ---------- Tasks ----------
   static Future<List<TaskData>> fetchTasks() async {
-    if (!isConfigured || _supabaseClient == null) return const [];
-    try {
-      final response = await _supabaseClient!.from('tasks').select().order('deadline');
-      return (response as List).map((item) {
-        return TaskData(
-          (item['title'] ?? 'Tanpa Judul').toString(),
-          (item['course'] ?? 'Umum').toString(),
-          (item['deadline'] ?? '-').toString(),
-          (item['priority'] ?? 'Sedang').toString(),
-          id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
-          isCompleted: item['is_completed'] == true,
-        );
-      }).toList();
-    } catch (_) {
-      return const [];
-    }
+    final rows = await _query('tasks', 'deadline');
+    if (rows == null) return const [];
+    return rows.map((item) {
+      return TaskData(
+        (item['title'] ?? 'Tanpa Judul').toString(),
+        (item['course'] ?? 'Umum').toString(),
+        (item['deadline'] ?? '-').toString(),
+        (item['priority'] ?? 'Sedang').toString(),
+        id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+        isCompleted: item['is_completed'] == true,
+      );
+    }).toList();
   }
 
   static Future<bool> addTask(TaskData task) async {
@@ -157,22 +180,18 @@ class SupabaseService {
 
   // ---------- Classes / Schedule ----------
   static Future<List<ClassData>> fetchClasses() async {
-    if (!isConfigured || _supabaseClient == null) return const [];
-    try {
-      final response = await _supabaseClient!.from('classes').select().order('start_time');
-      return (response as List).map((item) {
-        return ClassData(
-          (item['start_time'] ?? '08:00').toString(),
-          (item['end_time'] ?? '09:40').toString(),
-          (item['title'] ?? 'Mata Kuliah').toString(),
-          (item['room'] ?? 'Belum ditentukan').toString(),
-          (item['lecturer'] ?? 'Dosen belum ditentukan').toString(),
-          id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
-        );
-      }).toList();
-    } catch (_) {
-      return const [];
-    }
+    final rows = await _query('classes', 'start_time');
+    if (rows == null) return const [];
+    return rows.map((item) {
+      return ClassData(
+        (item['start_time'] ?? '08:00').toString(),
+        (item['end_time'] ?? '09:40').toString(),
+        (item['title'] ?? 'Mata Kuliah').toString(),
+        (item['room'] ?? 'Belum ditentukan').toString(),
+        (item['lecturer'] ?? 'Dosen belum ditentukan').toString(),
+        id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+      );
+    }).toList();
   }
 
   static Future<bool> addClass(ClassData classData) async {
@@ -219,23 +238,19 @@ class SupabaseService {
 
   // ---------- Transactions / Finance ----------
   static Future<List<TransactionData>> fetchTransactions() async {
-    if (!isConfigured || _supabaseClient == null) return const [];
-    try {
-      final response = await _supabaseClient!.from('transactions').select().order('date');
-      return (response as List).map((item) {
-        final iconCode = int.tryParse(item['icon']?.toString() ?? '') ?? 58822;
-        return TransactionData(
-          (item['title'] ?? 'Transaksi').toString(),
-          (item['date'] ?? '27 Des 2026').toString(),
-          (item['amount'] ?? 'Rp 0').toString(),
-          item['is_income'] == true,
-          IconData(iconCode, fontFamily: 'MaterialIcons'),
-          id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
-        );
-      }).toList();
-    } catch (_) {
-      return const [];
-    }
+    final rows = await _query('transactions', 'date');
+    if (rows == null) return const [];
+    return rows.map((item) {
+      final iconCode = int.tryParse(item['icon']?.toString() ?? '') ?? 58822;
+      return TransactionData(
+        (item['title'] ?? 'Transaksi').toString(),
+        (item['date'] ?? '27 Des 2026').toString(),
+        (item['amount'] ?? 'Rp 0').toString(),
+        item['is_income'] == true,
+        IconData(iconCode, fontFamily: 'MaterialIcons'),
+        id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+      );
+    }).toList();
   }
 
   static Future<bool> addTransaction(TransactionData transaction) async {
