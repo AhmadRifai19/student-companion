@@ -955,6 +955,24 @@ class _TasksPageState extends State<TasksPage> {
   List<TaskData> tasks = [];
   StreamSubscription<List<TaskData>>? _taskSub;
 
+  int _taskIndexById(int? id) {
+    if (id == null) return -1;
+    for (var i = 0; i < tasks.length; i += 1) {
+      if (tasks[i].id == id) return i;
+    }
+    return -1;
+  }
+
+  void _applyCompleted(TaskData task, bool isDone) {
+    final index = _taskIndexById(task.id);
+    if (index == -1) return;
+    if (isDone) {
+      completed.add(index);
+    } else {
+      completed.remove(index);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1032,7 +1050,7 @@ class _TasksPageState extends State<TasksPage> {
   Future<void> addTask() async {
     final result = await _showTaskDialog();
     if (result != null && mounted) {
-      await SupabaseService.addTask(result);
+      final success = await SupabaseService.addTask(result);
       final refreshed = await SupabaseService.fetchTasks();
       if (mounted) {
         setState(() {
@@ -1040,17 +1058,25 @@ class _TasksPageState extends State<TasksPage> {
           filter = 0;
         });
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil ditambahkan.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(success ? 'Tugas berhasil ditambahkan.' : 'Gagal menyimpan tugas. Periksa koneksi dan coba lagi.')),
+        );
+      }
     }
   }
 
   Future<void> editTask(TaskData task) async {
     final result = await _showTaskDialog(initial: task);
     if (result != null && mounted) {
-      await SupabaseService.updateTask(result);
+      final success = await SupabaseService.updateTask(result);
       final refreshed = await SupabaseService.fetchTasks();
       if (mounted) setState(() => tasks = refreshed);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil diperbarui.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(success ? 'Tugas berhasil diperbarui.' : 'Gagal memperbarui tugas. Periksa koneksi dan coba lagi.')),
+        );
+      }
     }
   }
 
@@ -1073,10 +1099,54 @@ class _TasksPageState extends State<TasksPage> {
       ),
     );
     if (confirmed == true) {
-      await SupabaseService.deleteTask(task.id!);
+      final success = await SupabaseService.deleteTask(task.id!);
       final refreshed = await SupabaseService.fetchTasks();
       if (mounted) setState(() => tasks = refreshed);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil dihapus.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(success ? 'Tugas berhasil dihapus.' : 'Gagal menghapus tugas. Periksa koneksi dan coba lagi.')),
+        );
+      }
+    }
+  }
+
+  Future<void> toggleCompleted(TaskData task, bool isDone) async {
+    if (task.id == null) {
+      final index = _taskIndexById(task.id);
+      if (index != -1) {
+        if (isDone) {
+          completed.add(index);
+        } else {
+          completed.remove(index);
+        }
+      }
+      return;
+    }
+
+    final success = await SupabaseService.setTaskCompleted(task.id!, isDone);
+    if (success) {
+      final refreshed = await SupabaseService.fetchTasks();
+      if (mounted) {
+        setState(() {
+          tasks = refreshed;
+          if (isDone) {
+            _applyCompleted(task, true);
+          } else {
+            _applyCompleted(task, false);
+          }
+        });
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(isDone ? 'Tugas ditandai selesai.' : 'Tugas ditandai belum selesai.')),
+        );
+      }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal mengubah status tugas. Coba lagi.')),
+        );
+      }
     }
   }
 
@@ -1150,7 +1220,7 @@ class _TasksPageState extends State<TasksPage> {
               child: TaskCard(
                 data: entry.value,
                 isCompleted: completed.contains(entry.key),
-                onChanged: (value) => setState(() { value ? completed.add(entry.key) : completed.remove(entry.key); }),
+                onChanged: (value) => toggleCompleted(entry.value, value),
                 onEdit: () => editTask(entry.value),
                 onDelete: () => deleteTask(entry.value),
               ),

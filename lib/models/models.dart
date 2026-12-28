@@ -3,7 +3,8 @@ import 'package:flutter/widgets.dart';
 class TaskData {
   final int? id;
   final String title, course, deadline, priority;
-  const TaskData(this.title, this.course, this.deadline, this.priority, {this.id});
+  final bool isCompleted;
+  const TaskData(this.title, this.course, this.deadline, this.priority, {this.id, this.isCompleted = false});
 }
 
 class ClassData {

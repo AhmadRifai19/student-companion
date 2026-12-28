@@ -95,6 +95,7 @@ class SupabaseService {
           (item['deadline'] ?? '-').toString(),
           (item['priority'] ?? 'Sedang').toString(),
           id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+          isCompleted: item['is_completed'] == true,
         );
       }).toList();
     } catch (_) {
@@ -136,6 +137,18 @@ class SupabaseService {
     if (!isConfigured || _supabaseClient == null) return false;
     try {
       await _supabaseClient!.from('tasks').delete().eq('id', id);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> setTaskCompleted(int id, bool isCompleted) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('tasks').update({
+        'is_completed': isCompleted,
+      }).eq('id', id);
       return true;
     } catch (_) {
       return false;
