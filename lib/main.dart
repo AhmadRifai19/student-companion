@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'models/models.dart';
+import 'services/supabase_service.dart';
 
-void main() => runApp(const StudentCompanionApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseService.initialize();
+  runApp(const StudentCompanionApp());
+}
 
 const Color pageBg = Color(0xFFF2F7F5);
 const Color darkText = Color(0xFF1B2E25);
@@ -38,7 +44,6 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   int selectedIndex = 0;
-
 
   void showSettings() {
     showModalBottomSheet(
@@ -598,13 +603,13 @@ class _SchedulePageState extends State<SchedulePage> {
   final dates = const ['28', '29', '30', '31', '01', '02'];
   final monthNames = const ['Desember', 'Desember', 'Desember', 'Desember', 'Januari', 'Januari'];
 
-  final Map<int, List<_ClassData>> schedule = {
-    0: const [
-      _ClassData('08:00', '10:30', 'Pemrograman Mobile', 'Lab 217', 'Dr. Rina Wulandari'),
-      _ClassData('11:00', '12:40', 'Basis Data', 'Ruang 302', 'Dr. Bima Pratama'),
-      _ClassData('14:00', '15:40', 'Interaksi Manusia & Komputer', 'Ruang 204', 'Nadia Putri, M.Kom.'),
-    ],
-  };
+  List<ClassData> schedule = [];
+
+  @override
+  void initState() {
+    super.initState();
+    SupabaseService.fetchClasses().then((fetchedClasses) => setState(() => schedule = fetchedClasses));
+  }
 
   Future<void> _showAddClassDialog() async {
     final titleController = TextEditingController();
@@ -613,7 +618,7 @@ class _SchedulePageState extends State<SchedulePage> {
     final startController = TextEditingController(text: '08:00');
     final endController = TextEditingController(text: '09:40');
 
-    final result = await showDialog<_ClassData>(
+    final result = await showDialog<ClassData>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -636,7 +641,7 @@ class _SchedulePageState extends State<SchedulePage> {
             style: FilledButton.styleFrom(backgroundColor: green),
             onPressed: () {
               if (titleController.text.trim().isEmpty) return;
-              Navigator.pop(dialogContext, _ClassData(
+              Navigator.pop(dialogContext, ClassData(
                 startController.text.trim(), endController.text.trim(),
                 titleController.text.trim(), roomController.text.trim().isEmpty ? 'Belum ditentukan' : roomController.text.trim(),
                 lecturerController.text.trim().isEmpty ? 'Dosen belum ditentukan' : lecturerController.text.trim(),
@@ -649,8 +654,10 @@ class _SchedulePageState extends State<SchedulePage> {
     );
 
     if (result != null && mounted) {
-      setState(() => schedule.putIfAbsent(selectedDay, () => []).add(result));
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil ditambahkan.')));
+      await SupabaseService.addClass(result);
+      final refreshed = await SupabaseService.fetchClasses();
+      setState(() => schedule = refreshed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil ditambahkan.')));
     }
     titleController.dispose();
     roomController.dispose();
@@ -661,7 +668,7 @@ class _SchedulePageState extends State<SchedulePage> {
 
   @override
   Widget build(BuildContext context) {
-    final classes = schedule[selectedDay] ?? const <_ClassData>[];
+    final classes = schedule;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -714,11 +721,6 @@ class _SchedulePageState extends State<SchedulePage> {
   }
 }
 
-class _ClassData {
-  final String start, end, title, room, lecturer;
-  const _ClassData(this.start, this.end, this.title, this.room, this.lecturer);
-}
-
 class _DialogField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -752,13 +754,14 @@ class _TasksPageState extends State<TasksPage> {
   bool searching = false;
   final searchController = TextEditingController();
   final filters = const ['Semua', 'Minggu Ini', 'Prioritas Tinggi', 'Selesai'];
-  final completed = <int>{3};
-  final List<_TaskData> tasks = [
-    const _TaskData('Laporan basis data', 'Basis Data', '28 Des 2026 • 23:59', 'Tinggi'),
-    const _TaskData('Prototipe aplikasi', 'Pemrograman Mobile', '30 Des 2026 • 17:00', 'Sedang'),
-    const _TaskData('Baca materi jaringan', 'Jaringan Komputer', '02 Jan 2027 • 20:00', 'Rendah'),
-    const _TaskData('Rangkuman pertemuan', 'Sistem Informasi', '24 Des 2026 • 16:00', 'Rendah'),
-  ];
+  final completed = <int>{};
+  List<TaskData> tasks = [];
+
+  @override
+  void initState() {
+    super.initState();
+    SupabaseService.fetchTasks().then((fetchedTasks) => setState(() => tasks = fetchedTasks));
+  }
 
   @override
   void dispose() {
@@ -771,7 +774,7 @@ class _TasksPageState extends State<TasksPage> {
     final course = TextEditingController();
     final deadline = TextEditingController(text: '05 Jan 2027 • 23:59');
     String priority = 'Sedang';
-    final result = await showDialog<_TaskData>(
+    final result = await showDialog<TaskData>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -786,20 +789,20 @@ class _TasksPageState extends State<TasksPage> {
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
           ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: green), onPressed: () {
             if (title.text.trim().isEmpty || course.text.trim().isEmpty) return;
-            Navigator.pop(dialogContext, _TaskData(title.text.trim(), course.text.trim(), deadline.text.trim(), priority));
+            Navigator.pop(dialogContext, TaskData(title.text.trim(), course.text.trim(), deadline.text.trim(), priority));
           }, child: const Text('Simpan', style: TextStyle(color: Colors.white))),
         ],
       )),
     );
     title.dispose(); course.dispose(); deadline.dispose();
     if (result != null && mounted) {
+      await SupabaseService.addTask(result);
+      final refreshed = await SupabaseService.fetchTasks();
       setState(() {
-        final shifted = completed.map((index) => index + 1).toSet();
-        completed..clear()..addAll(shifted);
-        tasks.insert(0, result);
+        tasks = refreshed;
         filter = 0;
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil ditambahkan.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tugas berhasil ditambahkan.')));
     }
   }
 
@@ -870,7 +873,7 @@ class _TasksPageState extends State<TasksPage> {
           else
             ...visible.map((entry) => Padding(
               padding: const EdgeInsets.only(bottom: 11),
-              child: _TaskCard(data: entry.value, isCompleted: completed.contains(entry.key), onChanged: (value) => setState(() { value ? completed.add(entry.key) : completed.remove(entry.key); })),
+              child: TaskCard(data: entry.value, isCompleted: completed.contains(entry.key), onChanged: (value) => setState(() { value ? completed.add(entry.key) : completed.remove(entry.key); })),
             )),
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: addTask, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah tugas'), style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(vertical: 13))),
@@ -878,11 +881,6 @@ class _TasksPageState extends State<TasksPage> {
       ),
     );
   }
-}
-
-class _TaskData {
-  final String title, course, deadline, priority;
-  const _TaskData(this.title, this.course, this.deadline, this.priority);
 }
 
 class FinancePage extends StatefulWidget {
@@ -896,11 +894,13 @@ class _FinancePageState extends State<FinancePage> {
   int section = 0;
   int transactionFilter = 0;
   final searchController = TextEditingController();
-  final transactions = <_TransactionData>[
-    const _TransactionData('Makan Siang', '27 Des 2026', '− Rp 25.000', false, Icons.restaurant_outlined),
-    const _TransactionData('Gaji Bulanan', '26 Des 2026', '+ Rp 1.500.000', true, Icons.account_balance_wallet_outlined),
-    const _TransactionData('Belanja Harian', '26 Des 2026', '− Rp 185.000', false, Icons.shopping_bag_outlined),
-  ];
+  List<TransactionData> transactions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    SupabaseService.fetchTransactions().then((fetchedTransactions) => setState(() => transactions = fetchedTransactions));
+  }
 
   @override
   void dispose() {
@@ -937,7 +937,7 @@ class _FinancePageState extends State<FinancePage> {
     if (saved == true && titleController.text.trim().isNotEmpty && (int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0) > 0) {
       final amount = int.parse(amountController.text.replaceAll('.', '').replaceAll(',', ''));
       setState(() {
-        transactions.insert(0, _TransactionData(
+        transactions.insert(0, TransactionData(
           titleController.text.trim(), '27 Des 2026', '${isIncome ? '+' : '−'} Rp ${amount.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.')}',
           isIncome, isIncome ? Icons.payments_outlined : Icons.receipt_long_outlined,
         ));
@@ -948,7 +948,7 @@ class _FinancePageState extends State<FinancePage> {
     amountController.dispose();
   }
 
-  void showTransaction(_TransactionData item) {
+  void showTransaction(TransactionData item) {
     showModalBottomSheet(context: context, backgroundColor: cardWhite, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))), builder: (context) => Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1030,7 +1030,7 @@ class _FinancePageState extends State<FinancePage> {
                 for (final group in <String>['Hari Ini', 'Kemarin', 'Lainnya'])
                   if (filtered.any((item) => group == 'Hari Ini' ? item.date == '27 Des 2026' : group == 'Kemarin' ? item.date == '26 Des 2026' : item.date != '27 Des 2026' && item.date != '26 Des 2026')) ...[
                     Padding(padding: const EdgeInsets.only(bottom: 8, top: 2), child: Text(group, style: const TextStyle(fontSize: 11, color: mutedText))),
-                    ...filtered.where((item) => group == 'Hari Ini' ? item.date == '27 Des 2026' : group == 'Kemarin' ? item.date == '26 Des 2026' : item.date != '27 Des 2026' && item.date != '26 Des 2026').map((item) => InkWell(onTap: () => showTransaction(item), borderRadius: BorderRadius.circular(16), child: _TransactionTile(data: item))),
+                    ...filtered.where((item) => group == 'Hari Ini' ? item.date == '27 Des 2026' : group == 'Kemarin' ? item.date == '26 Des 2026' : item.date != '27 Des 2026' && item.date != '26 Des 2026').map((item) => InkWell(onTap: () => showTransaction(item), borderRadius: BorderRadius.circular(16), child: TransactionTile(data: item))),
                   ],
               ],
             ] else if (section == 1) ...[
@@ -1086,13 +1086,6 @@ class _FinanceBreakdownCard extends StatelessWidget {
       ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: percent, minHeight: 7, backgroundColor: const Color(0xFFE8F0EB), valueColor: AlwaysStoppedAnimation(color))),
     ]),
   );
-}
-
-class _TransactionData {
-  final String title, date, amount;
-  final bool isIncome;
-  final IconData icon;
-  const _TransactionData(this.title, this.date, this.amount, this.isIncome, this.icon);
 }
 
 class _FinanceSummaryCard extends StatelessWidget {
@@ -1219,11 +1212,11 @@ class _SmallAction extends StatelessWidget {
   );
 }
 
-class _TaskCard extends StatelessWidget {
-  final _TaskData data;
+class TaskCard extends StatelessWidget {
+  final TaskData data;
   final bool isCompleted;
   final ValueChanged<bool> onChanged;
-  const _TaskCard({required this.data, required this.isCompleted, required this.onChanged});
+  const TaskCard({super.key, required this.data, required this.isCompleted, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -1316,9 +1309,9 @@ class _TaskCard extends StatelessWidget {
   }
 }
 
-class _TransactionTile extends StatelessWidget {
-  final _TransactionData data;
-  const _TransactionTile({required this.data});
+class TransactionTile extends StatelessWidget {
+  final TransactionData data;
+  const TransactionTile({super.key, required this.data});
   @override
   Widget build(BuildContext context) => Container(
     height: 62,
