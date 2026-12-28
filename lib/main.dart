@@ -252,8 +252,16 @@ class _HomePageState extends State<HomePage> {
     return int.tryParse(digits) ?? 0;
   }
 
-  String formatRupiah(int value) =>
-      value.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.');
+  String formatRupiah(int value) {
+    if (value == 0) return '0';
+    final s = value.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(s[i]);
+    }
+    return buffer.toString();
+  }
 
   String formatTaskDeadline(TaskData task) {
     final parts = task.deadline.split('•');
@@ -1373,8 +1381,16 @@ class _FinancePageState extends State<FinancePage> {
 
   int _parseAmount(String amount) => int.tryParse(amount.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
-  String _formatRupiahValue(int amount) =>
-      amount.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.');
+  String _formatRupiahValue(int amount) {
+    if (amount == 0) return '0';
+    final s = amount.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(s[i]);
+    }
+    return buffer.toString();
+  }
 
   String _formatMonthYear(DateTime date) {
     const months = {
@@ -1451,8 +1467,16 @@ class _FinancePageState extends State<FinancePage> {
     );
   }
 
-  String _formatRupiah(int amount) =>
-      amount.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.');
+  String _formatRupiah(int amount) {
+    if (amount == 0) return '0';
+    final s = amount.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(s[i]);
+    }
+    return buffer.toString();
+  }
 
   String _formatToday() {
     const months = {
@@ -1809,7 +1833,17 @@ class _FinanceSummaryCard extends StatelessWidget {
   final int totalIncome, totalExpense, balance;
   const _FinanceSummaryCard({required this.totalIncome, required this.totalExpense, required this.balance});
 
-  String _fmt(int v) => 'Rp ${v.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.')}';
+  String _fmt(int v) => 'Rp ${_rupiah(v)}';
+  static String _rupiah(int value) {
+    if (value == 0) return '0';
+    final s = value.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(s[i]);
+    }
+    return buffer.toString();
+  }
 
   @override
   Widget build(BuildContext context) {
