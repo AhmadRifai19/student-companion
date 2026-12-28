@@ -249,6 +249,7 @@ class SupabaseService {
         item['is_income'] == true,
         IconData(iconCode, fontFamily: 'MaterialIcons'),
         id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+        category: (item['category'] ?? 'Lainnya').toString(),
       );
     }).toList();
   }
@@ -262,6 +263,7 @@ class SupabaseService {
         'amount': transaction.amount.trim().isNotEmpty ? transaction.amount.trim() : 'Rp 0',
         'is_income': transaction.isIncome,
         'icon': transaction.icon.codePoint,
+        'category': transaction.category.trim().isNotEmpty ? transaction.category.trim() : 'Lainnya',
       });
       return true;
     } catch (_) {
@@ -278,6 +280,7 @@ class SupabaseService {
         'amount': transaction.amount.trim().isNotEmpty ? transaction.amount.trim() : 'Rp 0',
         'is_income': transaction.isIncome,
         'icon': transaction.icon.codePoint,
+        'category': transaction.category.trim().isNotEmpty ? transaction.category.trim() : 'Lainnya',
       }).eq('id', transaction.id!);
       return true;
     } catch (_) {
@@ -289,6 +292,81 @@ class SupabaseService {
     if (!isConfigured || _supabaseClient == null) return false;
     try {
       await _supabaseClient!.from('transactions').delete().eq('id', id);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ---------- Profile ----------
+  static Future<ProfileData?> fetchProfile() async {
+    if (!isConfigured || _supabaseClient == null) return null;
+    try {
+      final response = await _supabaseClient!.from('profiles').select().eq('id', 1).single();
+      return ProfileData(id: response['id'] as int?, displayName: (response['display_name'] ?? 'Mahasiswa').toString());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> updateProfile(ProfileData profile) async {
+    if (!isConfigured || _supabaseClient == null || profile.id == null) return false;
+    try {
+      await _supabaseClient!.from('profiles').update({
+        'display_name': profile.displayName.trim().isNotEmpty ? profile.displayName.trim() : 'Mahasiswa',
+      }).eq('id', profile.id!);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ---------- Budgets ----------
+  static Future<List<BudgetData>> fetchBudgets() async {
+    final rows = await _query('budgets', 'id');
+    if (rows == null) return const [];
+    return rows.map((item) {
+      return BudgetData(
+        id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+        category: (item['category'] ?? 'Kategori').toString(),
+        amount: (item['amount'] is num ? item['amount'] as num : int.tryParse(item['amount']?.toString() ?? '')) as int,
+        color: (item['color'] ?? '#2D6A4F').toString(),
+      );
+    }).toList();
+  }
+
+  static Future<bool> addBudget(BudgetData budget) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('budgets').insert({
+        'category': budget.category.trim().isNotEmpty ? budget.category.trim() : 'Kategori',
+        'amount': budget.amount > 0 ? budget.amount : 0,
+        'color': budget.color,
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> updateBudget(BudgetData budget) async {
+    if (!isConfigured || _supabaseClient == null || budget.id == null) return false;
+    try {
+      await _supabaseClient!.from('budgets').update({
+        'category': budget.category.trim().isNotEmpty ? budget.category.trim() : 'Kategori',
+        'amount': budget.amount > 0 ? budget.amount : 0,
+        'color': budget.color,
+      }).eq('id', budget.id!);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> deleteBudget(int id) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('budgets').delete().eq('id', id);
       return true;
     } catch (_) {
       return false;

@@ -18,5 +18,20 @@ class TransactionData {
   final String title, date, amount;
   final bool isIncome;
   final IconData icon;
-  const TransactionData(this.title, this.date, this.amount, this.isIncome, this.icon, {this.id});
+  final String category;
+  TransactionData(this.title, this.date, this.amount, this.isIncome, this.icon, {this.id, this.category = 'Lainnya'});
+}
+
+class ProfileData {
+  final int? id;
+  final String displayName;
+  const ProfileData({this.id, required this.displayName});
+}
+
+class BudgetData {
+  final int? id;
+  final String category;
+  final int amount;
+  final String color;
+  const BudgetData({this.id, required this.category, required this.amount, required this.color});
 }

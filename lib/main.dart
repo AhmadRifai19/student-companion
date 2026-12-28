@@ -202,6 +202,8 @@ class _HomePageState extends State<HomePage> {
   List<TaskData> tasks = [];
   List<ClassData> classes = [];
   List<TransactionData> transactions = [];
+  ProfileData? profileData;
+  List<BudgetData> budgetData = [];
   bool loading = true;
   String? loadError;
   StreamSubscription<List<TaskData>>? _tasksSub;
@@ -230,8 +232,13 @@ class _HomePageState extends State<HomePage> {
       SupabaseService.fetchClasses().then((data) => classes = data),
       SupabaseService.fetchTransactions().then((data) => transactions = data),
     ]);
+    // Ambil profil dan budgets
+    final profile = await SupabaseService.fetchProfile();
+    final budgets = await SupabaseService.fetchBudgets();
     if (mounted) {
       setState(() {
+        profileData = profile;
+        budgetData = budgets;
         loading = false;
         loadError = SupabaseService.lastError;
       });
@@ -262,6 +269,21 @@ class _HomePageState extends State<HomePage> {
     return timePart.isEmpty ? datePart : '$month, $timePart';
   }
 
+  String _formatDateString(DateTime date) {
+    final monthNames = const {
+      1: 'Januari', 2: 'Februari', 3: 'Maret', 4: 'April', 5: 'Mei', 6: 'Juni',
+      7: 'Juli', 8: 'Agustus', 9: 'September', 10: 'Oktober', 11: 'November', 12: 'Desember',
+    };
+    final dayNames = const {
+      DateTime.monday: 'Senin', DateTime.tuesday: 'Selasa', DateTime.wednesday: 'Rabu',
+      DateTime.thursday: 'Kamis', DateTime.friday: 'Jumat', DateTime.saturday: 'Sabtu',
+      DateTime.sunday: 'Minggu',
+    };
+    final month = monthNames[date.month] ?? '';
+    final day = dayNames[date.weekday] ?? '';
+    return '$day, ${date.day} $month ${date.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final totalIncome = transactions
@@ -287,21 +309,21 @@ class _HomePageState extends State<HomePage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Halo, Ahmad!', style: TextStyle(
+                    Text('Halo, ${profileData?.displayName ?? 'Mahasiswa'}!', style: const TextStyle(
                       fontSize: 22, height: 1.15,
                       fontWeight: FontWeight.w700, color: darkText,
                       letterSpacing: -.35,
                     )),
-                    SizedBox(height: 7),
+                    const SizedBox(height: 7),
                     Row(
                       children: [
-                        Icon(Icons.calendar_today_rounded, size: 12, color: mutedText),
-                        SizedBox(width: 6),
-                        Text('Minggu, 27 Des 2026', style: TextStyle(
+                        const Icon(Icons.calendar_today_rounded, size: 12, color: mutedText),
+                        const SizedBox(width: 6),
+                        Text(_formatDateString(DateTime.now()), style: const TextStyle(
                           fontSize: 12, height: 1.2, color: mutedText,
                         )),
                       ],
@@ -751,15 +773,36 @@ class SchedulePage extends StatefulWidget {
 
 class _SchedulePageState extends State<SchedulePage> {
   int selectedDay = 0;
-  final days = const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-  final dayNames = const ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  final dates = const ['28', '29', '30', '31', '01', '02'];
-  final monthNames = const ['Desember', 'Desember', 'Desember', 'Desember', 'Januari', 'Januari'];
 
   List<ClassData> schedule = [];
   bool loading = true;
   String? loadError;
   StreamSubscription<List<ClassData>>? _classSub;
+
+  String _formatWeekHeader() {
+    final now = DateTime.now().add(Duration(days: selectedDay));
+    final dayNames = const {
+      DateTime.monday: 'Senin', DateTime.tuesday: 'Selasa', DateTime.wednesday: 'Rabu',
+      DateTime.thursday: 'Kamis', DateTime.friday: 'Jumat', DateTime.saturday: 'Sabtu',
+      DateTime.sunday: 'Minggu',
+    };
+    final monthNames = const {
+      1: 'Januari', 2: 'Februari', 3: 'Maret', 4: 'April', 5: 'Mei', 6: 'Juni',
+      7: 'Juli', 8: 'Agustus', 9: 'September', 10: 'Oktober', 11: 'November', 12: 'Desember',
+    };
+    final day = dayNames[now.weekday] ?? '';
+    final month = monthNames[now.month] ?? '';
+    return '$day, ${now.day} $month ${now.year}';
+  }
+
+  List<String> _weekdayShorts() {
+    final names = const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    final today = DateTime.now().weekday;
+    return List.generate(6, (i) {
+      final idx = ((today - 1 + i) % 7);
+      return names[idx];
+    });
+  }
 
   @override
   void initState() {
@@ -923,7 +966,12 @@ class _SchedulePageState extends State<SchedulePage> {
             ]),
           ),
           const SizedBox(height: 16),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(days.length, (index) {
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Expanded(child: Text(_formatWeekHeader(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkText))),
+            Text('${classes.length} kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
+          ]),
+          const SizedBox(height: 17),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(6, (index) {
             final active = selectedDay == index;
             return GestureDetector(
               onTap: () => setState(() => selectedDay = index),
@@ -932,15 +980,10 @@ class _SchedulePageState extends State<SchedulePage> {
                 width: 55, height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: active ? green : cardWhite, borderRadius: BorderRadius.circular(20)),
-                child: Text(days[index], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : mutedText)),
+                child: Text(_weekdayShorts()[index], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : mutedText)),
               ),
             );
           })),
-          const SizedBox(height: 24),
-          Row(children: [
-            Expanded(child: Text('${dayNames[selectedDay]}, ${dates[selectedDay]} ${monthNames[selectedDay]}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkText))),
-            Text('${classes.length} kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
-          ]),
           const SizedBox(height: 17),
           if (loading)
             const Padding(
@@ -1277,6 +1320,7 @@ class _FinancePageState extends State<FinancePage> {
   int transactionFilter = 0;
   final searchController = TextEditingController();
   List<TransactionData> transactions = [];
+  List<BudgetData> budgets = [];
   bool loading = true;
   String? loadError;
   StreamSubscription<List<TransactionData>>? _transactionSub;
@@ -1293,13 +1337,42 @@ class _FinancePageState extends State<FinancePage> {
   Future<void> _loadData() async {
     if (mounted) setState(() => loading = true);
     final fetchedTransactions = await SupabaseService.fetchTransactions();
+    final fetchedBudgets = await SupabaseService.fetchBudgets();
     if (mounted) {
       setState(() {
         transactions = fetchedTransactions;
+        budgets = fetchedBudgets;
         loading = false;
         loadError = SupabaseService.lastError;
       });
     }
+  }
+
+  int _parseAmount(String amount) => int.tryParse(amount.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+  String _formatRupiahValue(int amount) =>
+      amount.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.');
+
+  String _formatMonthYear(DateTime date) {
+    const months = {
+      1: 'Januari', 2: 'Februari', 3: 'Maret', 4: 'April', 5: 'Mei', 6: 'Juni',
+      7: 'Juli', 8: 'Agustus', 9: 'September', 10: 'Oktober', 11: 'November', 12: 'Desember',
+    };
+    return '${months[date.month] ?? ''} ${date.year}';
+  }
+
+  Color _parseColor(String hex) {
+    final cleaned = hex.replaceAll('#', '');
+    final value = int.tryParse('FF$cleaned', radix: 16);
+    return value == null ? green : Color(value);
+  }
+
+  String _formatShortDate(DateTime date) {
+    const months = {
+      1: 'Jan', 2: 'Feb', 3: 'Mar', 4: 'Apr', 5: 'Mei', 6: 'Jun',
+      7: 'Jul', 8: 'Agu', 9: 'Sep', 10: 'Okt', 11: 'Nov', 12: 'Des',
+    };
+    return '${date.day} ${months[date.month] ?? ''} ${date.year}';
   }
 
   @override
@@ -1309,14 +1382,72 @@ class _FinancePageState extends State<FinancePage> {
     super.dispose();
   }
 
+  Future<void> _showBudgetDialog({BudgetData? initial}) async {
+    final categoryController = TextEditingController(text: initial?.category ?? '');
+    final amountController = TextEditingController(text: initial?.amount.toString() ?? '');
+    final colorController = TextEditingController(text: initial?.color ?? '#2D6A4F');
+    String? error;
+
+    await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(initial == null ? 'Tambah Anggaran' : 'Edit Anggaran', style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: categoryController, decoration: const InputDecoration(labelText: 'Kategori')),
+          const SizedBox(height: 10),
+          TextField(controller: amountController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Jumlah Anggaran (Rp)')),
+          const SizedBox(height: 10),
+          TextField(controller: colorController, decoration: const InputDecoration(labelText: 'Warna (Hex: #RRGGBB)')),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
+          ],
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+          ElevatedButton(onPressed: () async {
+            final category = categoryController.text.trim();
+            final amount = int.tryParse(amountController.text);
+            final color = colorController.text.trim();
+            if (category.isEmpty || amount == null || amount <= 0 || !color.startsWith('#')) {
+              setDialogState(() => error = 'Data tidak valid.');
+              return;
+            }
+            if (initial == null) {
+              await SupabaseService.addBudget(BudgetData(category: category, amount: amount, color: color));
+            } else {
+              await SupabaseService.updateBudget(BudgetData(id: initial.id, category: category, amount: amount, color: color));
+            }
+            final refreshed = await SupabaseService.fetchBudgets();
+            if (mounted) setState(() => budgets = refreshed);
+            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+          }, style: ElevatedButton.styleFrom(backgroundColor: green), child: const Text('Simpan')),
+        ],
+      )),
+    );
+  }
+
   String _formatRupiah(int amount) =>
       amount.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.');
+
+  String _formatToday() {
+    const months = {
+      1: 'Jan', 2: 'Feb', 3: 'Mar', 4: 'Apr', 5: 'Mei', 6: 'Jun',
+      7: 'Jul', 8: 'Agu', 9: 'Sep', 10: 'Okt', 11: 'Nov', 12: 'Des',
+    };
+    final now = DateTime.now();
+    return '${now.day} ${months[now.month] ?? ''} ${now.year}';
+  }
+
+  List<String> _categoryOptions() => budgets.map((b) => b.category).toList();
 
   Future<TransactionData?> _showTransactionDialog({TransactionData? initial}) async {
     final titleController = TextEditingController(text: initial?.title ?? '');
     final rawAmount = initial == null ? '' : (initial.amount.replaceAll(RegExp(r'[^0-9]'), ''));
     final amountController = TextEditingController(text: rawAmount);
     bool isIncome = initial?.isIncome ?? false;
+    String category = initial?.category ?? 'Lainnya';
     String? error;
 
     final saved = await showDialog<bool>(
@@ -1335,6 +1466,13 @@ class _FinancePageState extends State<FinancePage> {
               const SizedBox(width: 8),
               Expanded(child: ChoiceChip(label: const Text('Pemasukan'), selected: isIncome, selectedColor: lightGreen, onSelected: (_) => setDialogState(() => isIncome = true))),
             ]),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              initialValue: category,
+              decoration: InputDecoration(labelText: 'Kategori', filled: true, fillColor: pageBg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none)),
+              items: _categoryOptions().map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => setDialogState(() => category = v ?? 'Lainnya'),
+            ),
             if (error != null) ...[
               const SizedBox(height: 12),
               Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
@@ -1368,11 +1506,12 @@ class _FinancePageState extends State<FinancePage> {
       final formatted = '${isIncome ? '+' : '−'} Rp ${_formatRupiah(amount)}';
       return TransactionData(
         titleController.text.trim(),
-        initial?.date ?? '27 Des 2026',
+        initial?.date ?? _formatToday(),
         formatted,
         isIncome,
         isIncome ? Icons.payments_outlined : Icons.receipt_long_outlined,
         id: initial?.id,
+        category: category,
       );
     }
     return null;
@@ -1463,10 +1602,21 @@ class _FinancePageState extends State<FinancePage> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = transactions.where((item) {
-      final matchesType = transactionFilter == 0 || (transactionFilter == 1 && item.isIncome) || (transactionFilter == 2 && !item.isIncome);
-      return matchesType && item.title.toLowerCase().contains(searchController.text.toLowerCase());
-    }).toList();
+    final today = DateTime.now();
+
+    final totalIncome = transactions.where((item) => item.isIncome).fold<int>(0, (sum, item) => sum + _parseAmount(item.amount));
+    final totalExpense = transactions.where((item) => !item.isIncome).fold<int>(0, (sum, item) => sum + _parseAmount(item.amount));
+    final balance = totalIncome - totalExpense;
+
+    // Breakdown by category (expenses only)
+    final expenseByCategory = <String, int>{};
+    for (final tx in transactions.where((t) => !t.isIncome)) {
+      final cat = tx.category;
+      expenseByCategory[cat] = (expenseByCategory[cat] ?? 0) + _parseAmount(tx.amount);
+    }
+    final budgetMap = {for (final b in budgets) b.category: b};
+    final breakdownCategories = <String>[...budgetMap.keys, for (final c in expenseByCategory.keys) if (!budgetMap.containsKey(c)) c];
+    final totalBudget = budgets.fold<int>(0, (sum, b) => sum + b.amount);
 
     return SafeArea(
       bottom: false,
@@ -1476,7 +1626,7 @@ class _FinancePageState extends State<FinancePage> {
           children: [
             const Text('Keuangan', style: TextStyle(fontSize: 22, height: 1.15, letterSpacing: -.35, fontWeight: FontWeight.bold, color: darkText)),
             const SizedBox(height: 5),
-            const Text('Desember 2026', style: TextStyle(fontSize: 12, color: mutedText)),
+            Text(_formatMonthYear(today), style: const TextStyle(fontSize: 12, color: mutedText)),
             const SizedBox(height: 18),
             Container(
               height: 42, padding: const EdgeInsets.all(4),
@@ -1498,70 +1648,10 @@ class _FinancePageState extends State<FinancePage> {
               })),
             ),
             const SizedBox(height: 15),
-            const _FinanceSummaryCard(),
-            if (section == 0) ...[
-              const SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: TextField(
-                  controller: searchController, onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(hintText: 'Cari transaksi...', hintStyle: const TextStyle(fontSize: 12, color: mutedText), prefixIcon: const Icon(Icons.search, size: 18, color: mutedText), filled: true, fillColor: cardWhite, contentPadding: EdgeInsets.zero, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
-                )),
-                const SizedBox(width: 10),
-                _CircleButton(icon: Icons.tune, onTap: () => showModalBottomSheet(context: context, backgroundColor: cardWhite, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))), builder: (context) => Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Filter transaksi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: darkText)), const SizedBox(height: 12), const Text('Pilih jenis transaksi melalui filter Masuk atau Keluar pada halaman utama.', style: TextStyle(fontSize: 13, color: mutedText)), const SizedBox(height: 12), TextButton(onPressed: () { setState(() => transactionFilter = 0); Navigator.pop(context); }, child: const Text('Reset filter', style: TextStyle(color: green)))])))),
-              ]),
-              const SizedBox(height: 12),
-              Row(children: List.generate(3, (index) {
-                const labels = ['Semua', 'Masuk', 'Keluar'];
-                return Padding(padding: const EdgeInsets.only(right: 8), child: GestureDetector(
-                  onTap: () => setState(() => transactionFilter = index),
-                  child: Container(height: 32, padding: const EdgeInsets.symmetric(horizontal: 17), alignment: Alignment.center, decoration: BoxDecoration(color: transactionFilter == index ? green : cardWhite, borderRadius: BorderRadius.circular(16)), child: Text(labels[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: transactionFilter == index ? Colors.white : mutedText))),
-                ));
-              })),
-              const SizedBox(height: 18),
-              Row(children: [const Text('Transaksi terbaru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)), const Spacer(), GestureDetector(onTap: () => setState(() { transactionFilter = 0; searchController.clear(); }), child: const Text('Lihat semua', style: TextStyle(fontSize: 11, color: green, fontWeight: FontWeight.w600)))]),
-              const SizedBox(height: 12),
-              if (loading)
-                const _LoadingState(message: 'Memuat transaksi...')
-              else if (loadError != null)
-                _OfflineFallback(message: loadError!, onRetry: _loadData)
-              else if (filtered.isEmpty)
-                const _EmptyState(title: 'Transaksi tidak ditemukan', subtitle: 'Coba ubah kata pencarian atau filter transaksi.', icon: Icons.search_off_outlined)
-              else ...[
-                for (final group in <String>['Hari Ini', 'Kemarin', 'Lainnya'])
-                  if (filtered.any((item) => group == 'Hari Ini' ? item.date == '27 Des 2026' : group == 'Kemarin' ? item.date == '26 Des 2026' : item.date != '27 Des 2026' && item.date != '26 Des 2026')) ...[
-                    Padding(padding: const EdgeInsets.only(bottom: 8, top: 2), child: Text(group, style: const TextStyle(fontSize: 11, color: mutedText))),
-                    ...filtered.where((item) => group == 'Hari Ini' ? item.date == '27 Des 2026' : group == 'Kemarin' ? item.date == '26 Des 2026' : item.date != '27 Des 2026' && item.date != '26 Des 2026').map((item) => InkWell(onTap: () => showTransaction(item), borderRadius: BorderRadius.circular(16), child: TransactionTile(data: item))),
-                  ],
-              ],
-            ] else if (section == 1) ...[
-              const SizedBox(height: 20),
-              const Text('Ringkasan pengeluaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
-              const SizedBox(height: 12),
-              _FinanceBreakdownCard(title: 'Kebutuhan harian', amount: 'Rp 850.000', percent: .47, color: const Color(0xFF457B9D)),
-              const SizedBox(height: 10),
-              _FinanceBreakdownCard(title: 'Transportasi', amount: 'Rp 350.000', percent: .19, color: const Color(0xFFE6A15A)),
-              const SizedBox(height: 10),
-              _FinanceBreakdownCard(title: 'Belanja & lainnya', amount: 'Rp 600.000', percent: .34, color: const Color(0xFF8A78B8)),
-              const SizedBox(height: 16),
-              Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]), child: const Row(children: [Icon(Icons.insights_outlined, color: green, size: 22), SizedBox(width: 12), Expanded(child: Text('Pengeluaran bulan ini sebesar Rp 1.800.000 dari total pemasukan Rp 5.250.000.', style: TextStyle(fontSize: 12, height: 1.5, color: mutedText)))])),
-            ] else ...[
-              const SizedBox(height: 20),
-              const Text('Anggaran bulanan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
-              const SizedBox(height: 12),
-              Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Total anggaran', style: TextStyle(fontSize: 11, color: mutedText)),
-                const SizedBox(height: 5),
-                const Text('Rp 2.500.000', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: darkText)),
-                const SizedBox(height: 14),
-                ClipRRect(borderRadius: BorderRadius.circular(8), child: const LinearProgressIndicator(value: .72, minHeight: 9, backgroundColor: Color(0xFFE8F0EB), valueColor: AlwaysStoppedAnimation(green))),
-                const SizedBox(height: 8),
-                const Text('72% anggaran telah digunakan', style: TextStyle(fontSize: 11, color: mutedText)),
-              ])),
-              const SizedBox(height: 12),
-              _FinanceBreakdownCard(title: 'Anggaran tersisa', amount: 'Rp 700.000', percent: .28, color: green),
-              const SizedBox(height: 10),
-              const _EmptyState(title: 'Atur anggaranmu', subtitle: 'Kategori anggaran dapat kamu sesuaikan dengan kebutuhan bulanan.', icon: Icons.savings_outlined),
-            ],
+            _FinanceSummaryCard(totalIncome: totalIncome, totalExpense: totalExpense, balance: balance),
+            if (section == 0) ..._buildTransactionSection()
+            else if (section == 1) ..._buildStatistikSection(totalIncome, totalExpense, breakdownCategories, expenseByCategory, budgetMap)
+            else ..._buildAnggaranSection(budgets, totalBudget, totalExpense),
           ],
         ),
         if (section == 0)
@@ -1569,19 +1659,119 @@ class _FinancePageState extends State<FinancePage> {
       ]),
     );
   }
+
+  List<Widget> _buildTransactionSection() {
+    final filtered = transactions.where((item) {
+      final matchesType = transactionFilter == 0 || (transactionFilter == 1 && item.isIncome) || (transactionFilter == 2 && !item.isIncome);
+      return matchesType && item.title.toLowerCase().contains(searchController.text.toLowerCase());
+    }).toList();
+
+    final todayStr = _formatShortDate(DateTime.now());
+    final yesterdayStr = _formatShortDate(DateTime.now().subtract(const Duration(days: 1)));
+
+    return [
+      const SizedBox(height: 16),
+      Row(children: [
+        Expanded(child: TextField(
+          controller: searchController, onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(hintText: 'Cari transaksi...', hintStyle: const TextStyle(fontSize: 12, color: mutedText), prefixIcon: const Icon(Icons.search, size: 18, color: mutedText), filled: true, fillColor: cardWhite, contentPadding: EdgeInsets.zero, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
+        )),
+        const SizedBox(width: 10),
+        _CircleButton(icon: Icons.tune, onTap: () => showModalBottomSheet(context: context, backgroundColor: cardWhite, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))), builder: (context) => Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Filter transaksi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: darkText)), const SizedBox(height: 12), const Text('Pilih jenis transaksi melalui filter Masuk atau Keluar pada halaman utama.', style: TextStyle(fontSize: 13, color: mutedText)), const SizedBox(height: 12), TextButton(onPressed: () { setState(() => transactionFilter = 0); Navigator.pop(context); }, child: const Text('Reset filter', style: TextStyle(color: green)))])))),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: List.generate(3, (index) {
+        const labels = ['Semua', 'Masuk', 'Keluar'];
+        return Padding(padding: const EdgeInsets.only(right: 8), child: GestureDetector(
+          onTap: () => setState(() => transactionFilter = index),
+          child: Container(height: 32, padding: const EdgeInsets.symmetric(horizontal: 17), alignment: Alignment.center, decoration: BoxDecoration(color: transactionFilter == index ? green : cardWhite, borderRadius: BorderRadius.circular(16)), child: Text(labels[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: transactionFilter == index ? Colors.white : mutedText))),
+        ));
+      })),
+      const SizedBox(height: 18),
+      Row(children: [const Text('Transaksi terbaru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)), const Spacer(), GestureDetector(onTap: () => setState(() { transactionFilter = 0; searchController.clear(); }), child: const Text('Lihat semua', style: TextStyle(fontSize: 11, color: green, fontWeight: FontWeight.w600)))]),
+      const SizedBox(height: 12),
+      if (loading)
+        const _LoadingState(message: 'Memuat transaksi...')
+      else if (loadError != null)
+        _OfflineFallback(message: loadError!, onRetry: _loadData)
+      else if (filtered.isEmpty)
+        const _EmptyState(title: 'Transaksi tidak ditemukan', subtitle: 'Coba ubah kata pencarian atau filter transaksi.', icon: Icons.search_off_outlined)
+      else ...[
+        for (final group in <String>['Hari Ini', 'Kemarin', 'Lainnya'])
+          if (filtered.any((item) => group == 'Hari Ini' ? item.date == todayStr : group == 'Kemarin' ? item.date == yesterdayStr : item.date != todayStr && item.date != yesterdayStr)) ...[
+            Padding(padding: const EdgeInsets.only(bottom: 8, top: 2), child: Text(group, style: const TextStyle(fontSize: 11, color: mutedText))),
+            ...filtered.where((item) => group == 'Hari Ini' ? item.date == todayStr : group == 'Kemarin' ? item.date == yesterdayStr : item.date != todayStr && item.date != yesterdayStr).map((item) => InkWell(onTap: () => showTransaction(item), borderRadius: BorderRadius.circular(16), child: TransactionTile(data: item))),
+          ],
+      ],
+    ];
+  }
+
+  List<Widget> _buildStatistikSection(int totalIncome, int totalExpense, List<String> breakdownCategories, Map<String, int> expenseByCategory, Map<String, BudgetData> budgetMap) => [
+    const SizedBox(height: 20),
+    const Text('Ringkasan pengeluaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
+    const SizedBox(height: 12),
+    if (breakdownCategories.isEmpty)
+      const _EmptyState(title: 'Belum ada pengeluaran', subtitle: 'Tambahkan transaksi pengeluaran untuk melihat rincian kategori.', icon: Icons.pie_chart_outline)
+    else ...[
+      ...breakdownCategories.map((cat) {
+        final spent = expenseByCategory[cat] ?? 0;
+        final pct = totalExpense > 0 ? (spent / totalExpense) : 0.0;
+        final color = _parseColor(budgetMap[cat]?.color ?? '#2D6A4F');
+        return _FinanceBreakdownCard(title: cat, amount: _formatRupiahValue(spent), percent: pct, color: color);
+      }),
+      const SizedBox(height: 10),
+      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]), child: Row(children: [
+        const Icon(Icons.insights_outlined, color: green, size: 22),
+        const SizedBox(width: 12),
+        Expanded(child: Text('Pengeluaran bulan ini sebesar Rp ${_formatRupiahValue(totalExpense)} dari total pemasukan Rp ${_formatRupiahValue(totalIncome)}.', style: const TextStyle(fontSize: 12, height: 1.5, color: mutedText))),
+      ])),
+    ],
+  ];
+
+  List<Widget> _buildAnggaranSection(List<BudgetData> budgets, int totalBudget, int totalExpense) => [
+    const SizedBox(height: 20),
+    Row(children: [
+      const Expanded(child: Text('Anggaran bulanan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText))),
+      IconButton(onPressed: () => _showBudgetDialog(), icon: const Icon(Icons.add, color: green, size: 22)),
+    ]),
+    const SizedBox(height: 12),
+    if (budgets.isEmpty)
+      const _EmptyState(title: 'Belum ada anggaran', subtitle: 'Tambahkan kategori anggaran bulanan untuk mengelola pengeluaranmu.', icon: Icons.savings_outlined)
+    else ...[
+      ...budgets.map((budget) {
+        final total = totalBudget > 0 ? (budget.amount / totalBudget) : 0.0;
+        return _FinanceBreakdownCard(title: budget.category, amount: _formatRupiahValue(budget.amount), percent: total, color: _parseColor(budget.color), trailing: InkWell(onTap: () => _showBudgetDialog(initial: budget), child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.edit, size: 16, color: mutedText))));
+      }),
+      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Total anggaran', style: TextStyle(fontSize: 11, color: mutedText)),
+        const SizedBox(height: 5),
+        Text('Rp ${_formatRupiahValue(totalBudget)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: darkText)),
+        const SizedBox(height: 5),
+        Text('Rp ${_formatRupiahValue(totalExpense)} telah digunakan dari total', style: const TextStyle(fontSize: 10, color: mutedText)),
+      ])),
+    ],
+  ];
 }
 
 class _FinanceBreakdownCard extends StatelessWidget {
   final String title, amount;
   final double percent;
   final Color color;
-  const _FinanceBreakdownCard({required this.title, required this.amount, required this.percent, required this.color});
+  final Widget? trailing;
+  const _FinanceBreakdownCard({required this.title, required this.amount, required this.percent, required this.color, this.trailing});
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Expanded(child: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: darkText))), Text(amount, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: darkText))]),
+      Row(children: [
+        Expanded(child: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: darkText))),
+        Text(amount, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: darkText)),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing!,
+        ],
+      ]),
       const SizedBox(height: 11),
       ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: percent, minHeight: 7, backgroundColor: const Color(0xFFE8F0EB), valueColor: AlwaysStoppedAnimation(color))),
     ]),
@@ -1589,7 +1779,10 @@ class _FinanceBreakdownCard extends StatelessWidget {
 }
 
 class _FinanceSummaryCard extends StatelessWidget {
-  const _FinanceSummaryCard();
+  final int totalIncome, totalExpense, balance;
+  const _FinanceSummaryCard({required this.totalIncome, required this.totalExpense, required this.balance});
+
+  String _fmt(int v) => 'Rp ${v.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.')}';
 
   @override
   Widget build(BuildContext context) {
@@ -1604,15 +1797,15 @@ class _FinanceSummaryCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('TOTAL SALDO', style: TextStyle(fontSize: 10, color: Color(0xFFDDF3E8), fontWeight: FontWeight.w600)),
         const SizedBox(height: 5),
-        const Text('Rp 3.450.000', style: TextStyle(fontSize: 25, color: Colors.white, fontWeight: FontWeight.bold)),
+        Text(_fmt(balance), style: const TextStyle(fontSize: 25, color: Colors.white, fontWeight: FontWeight.bold)),
         const Divider(color: Colors.white24, height: 25),
-        Row(children: const [
-          Icon(Icons.arrow_downward, color: Color(0xFFDDF3E8), size: 17),
-          SizedBox(width: 6),
-          Expanded(child: _AmountLabel(label: 'Pemasukan', amount: 'Rp 5.250.000')),
-          Icon(Icons.arrow_upward, color: Color(0xFFDDF3E8), size: 17),
-          SizedBox(width: 6),
-          Expanded(child: _AmountLabel(label: 'Pengeluaran', amount: 'Rp 1.800.000')),
+        Row(children: [
+          const Icon(Icons.arrow_downward, color: Color(0xFFDDF3E8), size: 17),
+          const SizedBox(width: 6),
+          Expanded(child: _AmountLabel(label: 'Pemasukan', amount: _fmt(totalIncome))),
+          const Icon(Icons.arrow_upward, color: Color(0xFFDDF3E8), size: 17),
+          const SizedBox(width: 6),
+          Expanded(child: _AmountLabel(label: 'Pengeluaran', amount: _fmt(totalExpense))),
         ]),
       ]),
     );
