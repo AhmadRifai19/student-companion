@@ -180,7 +180,7 @@ class _NavItem {
   const _NavItem(this.label, this.icon);
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   final VoidCallback onSettings;
   final VoidCallback onFinance;
   final VoidCallback onSchedule;
@@ -195,7 +195,79 @@ class HomePage extends StatelessWidget {
   });
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  List<TaskData> tasks = [];
+  List<ClassData> classes = [];
+  List<TransactionData> transactions = [];
+  StreamSubscription<List<TaskData>>? _tasksSub;
+  StreamSubscription<List<ClassData>>? _classesSub;
+  StreamSubscription<List<TransactionData>>? _transactionsSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _tasksSub = SupabaseService.tasksStream.listen((data) {
+      if (mounted) setState(() => tasks = data);
+    });
+    _classesSub = SupabaseService.classesStream.listen((data) {
+      if (mounted) setState(() => classes = data);
+    });
+    _transactionsSub = SupabaseService.transactionsStream.listen((data) {
+      if (mounted) setState(() => transactions = data);
+    });
+    SupabaseService.fetchTasks().then((data) {
+      if (mounted) setState(() => tasks = data);
+    });
+    SupabaseService.fetchClasses().then((data) {
+      if (mounted) setState(() => classes = data);
+    });
+    SupabaseService.fetchTransactions().then((data) {
+      if (mounted) setState(() => transactions = data);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tasksSub?.cancel();
+    _classesSub?.cancel();
+    _transactionsSub?.cancel();
+    super.dispose();
+  }
+
+  int parseAmountValue(String amount) {
+    final digits = amount.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digits) ?? 0;
+  }
+
+  String formatRupiah(int value) =>
+      value.toString().replaceAllMapped(RegExp(r'(?=(\d{3})+(?!\d))'), (m) => '.');
+
+  String formatTaskDeadline(TaskData task) {
+    final parts = task.deadline.split('•');
+    final datePart = parts.first.trim();
+    final timePart = parts.length > 1 ? parts[1].trim() : '';
+    final month = datePart.replaceAll(RegExp(r'\d{4}'), '').trim();
+    return timePart.isEmpty ? datePart : '$month, $timePart';
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final totalIncome = transactions
+        .where((item) => item.isIncome)
+        .fold<int>(0, (sum, item) => sum + parseAmountValue(item.amount));
+    final totalExpense = transactions
+        .where((item) => !item.isIncome)
+        .fold<int>(0, (sum, item) => sum + parseAmountValue(item.amount));
+    final balance = totalIncome - totalExpense;
+    final double budgetUsedPercent = totalIncome > 0
+        ? ((totalExpense / totalIncome) * 100).toDouble().clamp(0.0, 100.0).toDouble()
+        : 0.0;
+    final firstClass = classes.isNotEmpty ? classes.first : null;
+    final upcomingTasks = tasks.length > 2 ? tasks.take(2).toList() : tasks;
+
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -227,39 +299,40 @@ class HomePage extends StatelessWidget {
                   ],
                 ),
               ),
-              _CircleButton(icon: Icons.settings_outlined, onTap: onSettings),
+              _CircleButton(icon: Icons.settings_outlined, onTap: widget.onSettings),
             ],
           ),
           const SizedBox(height: 22),
           GestureDetector(
-            onTap: onFinance,
-            child: const _HomeFinanceCard(),
+            onTap: widget.onFinance,
+            child: _HomeFinanceCard(
+              balanceText: 'Rp ${formatRupiah(balance)}',
+              expenseText: 'Rp ${formatRupiah(totalExpense)}',
+              budgetUsedPercent: budgetUsedPercent,
+            ),
           ),
           const SizedBox(height: 24),
           _HomeSectionHeading(
-            title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: onSchedule,
+            title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: widget.onSchedule,
           ),
           const SizedBox(height: 12),
           GestureDetector(
-            onTap: onSchedule,
-            child: const _HomeTodayClassCard(),
+            onTap: widget.onSchedule,
+            child: _HomeTodayClassCard(item: firstClass),
           ),
           const SizedBox(height: 25),
           _HomeSectionHeading(
-            title: 'Tugas Terdekat', action: 'Lihat semua', onTap: onTasks,
+            title: 'Tugas Terdekat', action: 'Lihat semua', onTap: widget.onTasks,
           ),
           const SizedBox(height: 12),
-          const _HomeTaskPreview(
-            title: 'Laporan basis data', course: 'Basis Data',
-            deadline: 'Besok, 23:59', deadlineBackground: Color(0xFFFDEEE9),
-            deadlineForeground: Color(0xFFA64837),
-          ),
-          const SizedBox(height: 10),
-          const _HomeTaskPreview(
-            title: 'Prototipe aplikasi', course: 'Pemrograman Mobile',
-            deadline: '30 Des, 17:00', deadlineBackground: Color(0xFFFDF6E3),
-            deadlineForeground: Color(0xFF785407),
-          ),
+          if (upcomingTasks.isEmpty)
+            _HomeTaskEmptyState()
+          else ...[
+            for (final task in upcomingTasks) ...[
+              if (task != upcomingTasks.last) const SizedBox(height: 10),
+              _HomeTaskPreview(item: task, deadlineText: formatTaskDeadline(task)),
+            ],
+          ],
         ],
       ),
     );
@@ -267,7 +340,13 @@ class HomePage extends StatelessWidget {
 }
 
 class _HomeFinanceCard extends StatelessWidget {
-  const _HomeFinanceCard();
+  final String balanceText, expenseText;
+  final double budgetUsedPercent;
+  const _HomeFinanceCard({
+    required this.balanceText,
+    required this.expenseText,
+    required this.budgetUsedPercent,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -311,9 +390,9 @@ class _HomeFinanceCard extends StatelessWidget {
                       fontWeight: FontWeight.w600, letterSpacing: .8,
                     )),
                     const SizedBox(height: 9),
-                    const FittedBox(
+                    FittedBox(
                       fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                      child: Text('Rp 3.450.000', style: TextStyle(
+                      child: Text(balanceText, style: const TextStyle(
                         color: Colors.white, fontSize: 23,
                         fontWeight: FontWeight.w700, letterSpacing: -.4,
                       )),
@@ -361,9 +440,9 @@ class _HomeFinanceCard extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       )),
                       const SizedBox(height: 6),
-                      const FittedBox(
+                      FittedBox(
                         fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                        child: Text('Rp 1.800.000', style: TextStyle(
+                        child: Text(expenseText, style: const TextStyle(
                           color: Colors.white, fontSize: 12,
                           fontWeight: FontWeight.w700,
                         )),
@@ -376,7 +455,7 @@ class _HomeFinanceCard extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       )),
                       const SizedBox(height: 3),
-                      const Text('32%', style: TextStyle(
+                      Text('${budgetUsedPercent > 0 ? (100 - budgetUsedPercent).toInt() : 0}%', style: TextStyle(
                         color: Colors.white, fontSize: 17,
                         fontWeight: FontWeight.w700,
                       )),
@@ -435,158 +514,201 @@ class _HomeSectionHeading extends StatelessWidget {
 }
 
 class _HomeTodayClassCard extends StatelessWidget {
-  const _HomeTodayClassCard();
+  final ClassData? item;
+  const _HomeTodayClassCard({this.item});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: cardWhite,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFE8EFEB)),
-      boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha:.045), blurRadius: 16,
-        offset: const Offset(0, 5),
-      )],
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 78, height: 78,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEAF3F7),
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('08:00', style: TextStyle(
-                color: Color(0xFF386783), fontSize: 16,
-                fontWeight: FontWeight.w700,
-              )),
-              SizedBox(height: 5),
-              Text('— 10:30', style: TextStyle(
-                color: Color(0xFF386783), fontSize: 10,
-                fontWeight: FontWeight.w500,
-              )),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    if (item == null) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardWhite,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE8EFEB)),
         ),
-        const SizedBox(width: 14),
-        const Expanded(
+        child: const Center(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Pemrograman Mobile', maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText)),
-              SizedBox(height: 9),
-              Row(children: [
-                Icon(Icons.location_on_outlined, size: 15, color: mutedText),
-                SizedBox(width: 5),
-                Text('Lab 217', style: TextStyle(fontSize: 11, color: mutedText)),
-              ]),
-              SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.circle, size: 6, color: Color(0xFF4C91B5)),
-                  SizedBox(width: 5),
-                  Text('Kelas hari ini', style: TextStyle(
-                    fontSize: 10, color: Color(0xFF386783), fontWeight: FontWeight.w600,
-                  )),
-                ],
-              ),
+              Icon(Icons.event_available_outlined, size: 40, color: mutedText),
+              SizedBox(height: 10),
+              Text('Belum ada jadwal hari ini', style: TextStyle(fontSize: 13, color: mutedText)),
             ],
           ),
         ),
-        const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9AAFA4)),
-      ],
-    ),
-  );
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardWhite,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8EFEB)),
+        boxShadow: [BoxShadow(
+          color: darkText.withValues(alpha:.045), blurRadius: 16,
+          offset: const Offset(0, 5),
+        )],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 78, height: 78,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF3F7),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(item!.start, style: TextStyle(
+                  color: Color(0xFF386783), fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                )),
+                SizedBox(height: 5),
+                Text('— ${item!.end}', style: TextStyle(
+                  color: Color(0xFF386783), fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                )),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText)),
+                SizedBox(height: 9),
+                Row(children: [
+                  Icon(Icons.location_on_outlined, size: 15, color: mutedText),
+                  SizedBox(width: 5),
+                  Text(item!.room, style: TextStyle(fontSize: 11, color: mutedText)),
+                ]),
+                SizedBox(height: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, size: 6, color: Color(0xFF4C91B5)),
+                    SizedBox(width: 5),
+                    Text('Kelas hari ini', style: TextStyle(
+                      fontSize: 10, color: Color(0xFF386783), fontWeight: FontWeight.w600,
+                    )),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9AAFA4)),
+        ],
+      ),
+    );
+  }
 }
 
 class _HomeTaskPreview extends StatelessWidget {
-  final String title, course, deadline;
-  final Color deadlineBackground, deadlineForeground;
+  final TaskData item;
+  final String deadlineText;
 
   const _HomeTaskPreview({
-    required this.title,
-    required this.course,
-    required this.deadline,
-    required this.deadlineBackground,
-    required this.deadlineForeground,
+    required this.item,
+    required this.deadlineText,
   });
 
   @override
+  Widget build(BuildContext context) {
+    final Color priorityBg = item.priority == 'Tinggi'
+        ? const Color(0xFFFDEEE9)
+        : item.priority == 'Sedang'
+            ? const Color(0xFFFDF6E3)
+            : lightGreen;
+    final Color priorityFg = item.priority == 'Tinggi'
+        ? const Color(0xFFA64837)
+        : item.priority == 'Sedang'
+            ? const Color(0xFF785407)
+            : green;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
+      decoration: BoxDecoration(
+        color: cardWhite,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFE8EFEB)),
+        boxShadow: [BoxShadow(
+          color: darkText.withValues(alpha:.04), blurRadius: 14,
+          offset: const Offset(0, 4),
+        )],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 22, height: 22,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFFF7FAF8),
+              border: Border.all(color: const Color(0xFF9AAFA4), width: 1.5),
+            ),
+            child: const Icon(Icons.check, size: 13, color: Colors.transparent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: darkText)),
+                const SizedBox(height: 9),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 5,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F6F3),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(item.course, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: mutedText, fontWeight: FontWeight.w500)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: priorityBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.schedule_rounded, size: 11, color: priorityFg),
+                          const SizedBox(width: 4),
+                          Text(deadlineText, style: TextStyle(
+                            fontSize: 10, color: priorityFg, fontWeight: FontWeight.w600,
+                          )),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeTaskEmptyState extends StatelessWidget {
+  const _HomeTaskEmptyState();
+  @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
-    decoration: BoxDecoration(
-      color: cardWhite,
-      borderRadius: BorderRadius.circular(17),
-      border: Border.all(color: const Color(0xFFE8EFEB)),
-      boxShadow: [BoxShadow(
-        color: darkText.withValues(alpha:.04), blurRadius: 14,
-        offset: const Offset(0, 4),
-      )],
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 22, height: 22,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: const Color(0xFFF7FAF8),
-            border: Border.all(color: const Color(0xFF9AAFA4), width: 1.5),
-          ),
-          child: const Icon(Icons.check, size: 13, color: Colors.transparent),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: darkText)),
-              const SizedBox(height: 9),
-              Wrap(
-                spacing: 7,
-                runSpacing: 5,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F6F3),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(course, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: mutedText, fontWeight: FontWeight.w500)),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: deadlineBackground,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.schedule_rounded, size: 11, color: deadlineForeground),
-                        const SizedBox(width: 4),
-                        Text(deadline, style: TextStyle(
-                          fontSize: 10, color: deadlineForeground, fontWeight: FontWeight.w600,
-                        )),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(18)),
+    child: const Center(child: Text('Belum ada tugas terdekat.', style: TextStyle(fontSize: 13, color: mutedText))),
   );
 }
 
