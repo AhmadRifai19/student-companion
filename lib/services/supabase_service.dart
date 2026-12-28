@@ -8,12 +8,10 @@ class SupabaseService {
   static SupabaseClient? _client;
   static SupabaseService? _instance;
 
-  // Stream Controllers untuk real-time updates
   final _tasksController = StreamController<List<TaskData>>.broadcast();
   final _classesController = StreamController<List<ClassData>>.broadcast();
   final _transactionsController = StreamController<List<TransactionData>>.broadcast();
 
-  // Stream emitters untuk UI
   static Stream<List<TaskData>> get tasksStream {
     if (_instance == null) return const Stream.empty();
     return _instance!._tasksController.stream;
@@ -52,155 +50,221 @@ class SupabaseService {
   static void _startRealtimeListeners() {
     if (!isConfigured || _client == null) return;
 
-    _client!.channel('public:tasks').onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'tasks',
-      callback: (payload) async {
-        final data = await fetchTasks();
-        _instance?._tasksController.add(data);
-      },
-    ).subscribe();
+    try {
+      _client!.channel('public:tasks').onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'tasks',
+        callback: (payload) async {
+          final data = await fetchTasks();
+          _instance?._tasksController.add(data);
+        },
+      ).subscribe();
 
-    _client!.channel('public:classes').onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'classes',
-      callback: (payload) async {
-        final data = await fetchClasses();
-        _instance?._classesController.add(data);
-      },
-    ).subscribe();
+      _client!.channel('public:classes').onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'classes',
+        callback: (payload) async {
+          final data = await fetchClasses();
+          _instance?._classesController.add(data);
+        },
+      ).subscribe();
 
-    _client!.channel('public:transactions').onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'transactions',
-      callback: (payload) async {
-        final data = await fetchTransactions();
-        _instance?._transactionsController.add(data);
-      },
-    ).subscribe();
+      _client!.channel('public:transactions').onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'transactions',
+        callback: (payload) async {
+          final data = await fetchTransactions();
+          _instance?._transactionsController.add(data);
+        },
+      ).subscribe();
+    } catch (_) {}
   }
 
   // ---------- Tasks ----------
   static Future<List<TaskData>> fetchTasks() async {
     if (!isConfigured || _supabaseClient == null) return const [];
-    final response = await _supabaseClient!.from('tasks').select().order('deadline');
-    return (response as List).map((item) => TaskData(
-      item['title'] as String,
-      item['course'] as String,
-      item['deadline'] as String,
-      item['priority'] as String,
-      id: item['id'] as int?,
-    )).toList();
+    try {
+      final response = await _supabaseClient!.from('tasks').select().order('deadline');
+      return (response as List).map((item) {
+        return TaskData(
+          (item['title'] ?? 'Tanpa Judul').toString(),
+          (item['course'] ?? 'Umum').toString(),
+          (item['deadline'] ?? '-').toString(),
+          (item['priority'] ?? 'Sedang').toString(),
+          id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
-  static Future<void> addTask(TaskData task) async {
-    if (!isConfigured || _supabaseClient == null) return;
-    await _supabaseClient!.from('tasks').insert({
-      'title': task.title,
-      'course': task.course,
-      'deadline': task.deadline,
-      'priority': task.priority,
-    });
+  static Future<bool> addTask(TaskData task) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('tasks').insert({
+        'title': task.title.trim().isNotEmpty ? task.title.trim() : 'Tanpa Judul',
+        'course': task.course.trim().isNotEmpty ? task.course.trim() : 'Umum',
+        'deadline': task.deadline.trim().isNotEmpty ? task.deadline.trim() : '-',
+        'priority': task.priority.trim().isNotEmpty ? task.priority.trim() : 'Sedang',
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  static Future<void> updateTask(TaskData task) async {
-    if (!isConfigured || _supabaseClient == null || task.id == null) return;
-    await _supabaseClient!.from('tasks').update({
-      'title': task.title,
-      'course': task.course,
-      'deadline': task.deadline,
-      'priority': task.priority,
-    }).eq('id', task.id!);
+  static Future<bool> updateTask(TaskData task) async {
+    if (!isConfigured || _supabaseClient == null || task.id == null) return false;
+    try {
+      await _supabaseClient!.from('tasks').update({
+        'title': task.title.trim().isNotEmpty ? task.title.trim() : 'Tanpa Judul',
+        'course': task.course.trim().isNotEmpty ? task.course.trim() : 'Umum',
+        'deadline': task.deadline.trim().isNotEmpty ? task.deadline.trim() : '-',
+        'priority': task.priority.trim().isNotEmpty ? task.priority.trim() : 'Sedang',
+      }).eq('id', task.id!);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  static Future<void> deleteTask(int id) async {
-    if (!isConfigured || _supabaseClient == null) return;
-    await _supabaseClient!.from('tasks').delete().eq('id', id);
+  static Future<bool> deleteTask(int id) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('tasks').delete().eq('id', id);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ---------- Classes / Schedule ----------
   static Future<List<ClassData>> fetchClasses() async {
     if (!isConfigured || _supabaseClient == null) return const [];
-    final response = await _supabaseClient!.from('classes').select().order('start_time');
-    return (response as List).map((item) => ClassData(
-      item['start_time'] as String,
-      item['end_time'] as String,
-      item['title'] as String,
-      item['room'] as String,
-      item['lecturer'] as String,
-      id: item['id'] as int?,
-    )).toList();
+    try {
+      final response = await _supabaseClient!.from('classes').select().order('start_time');
+      return (response as List).map((item) {
+        return ClassData(
+          (item['start_time'] ?? '08:00').toString(),
+          (item['end_time'] ?? '09:40').toString(),
+          (item['title'] ?? 'Mata Kuliah').toString(),
+          (item['room'] ?? 'Belum ditentukan').toString(),
+          (item['lecturer'] ?? 'Dosen belum ditentukan').toString(),
+          id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
-  static Future<void> addClass(ClassData classData) async {
-    if (!isConfigured || _supabaseClient == null) return;
-    await _supabaseClient!.from('classes').insert({
-      'start_time': classData.start,
-      'end_time': classData.end,
-      'title': classData.title,
-      'room': classData.room,
-      'lecturer': classData.lecturer,
-    });
+  static Future<bool> addClass(ClassData classData) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('classes').insert({
+        'start_time': classData.start.trim().isNotEmpty ? classData.start.trim() : '08:00',
+        'end_time': classData.end.trim().isNotEmpty ? classData.end.trim() : '09:40',
+        'title': classData.title.trim().isNotEmpty ? classData.title.trim() : 'Mata Kuliah',
+        'room': classData.room.trim().isNotEmpty ? classData.room.trim() : 'Belum ditentukan',
+        'lecturer': classData.lecturer.trim().isNotEmpty ? classData.lecturer.trim() : 'Dosen belum ditentukan',
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  static Future<void> updateClass(ClassData classData) async {
-    if (!isConfigured || _supabaseClient == null || classData.id == null) return;
-    await _supabaseClient!.from('classes').update({
-      'start_time': classData.start,
-      'end_time': classData.end,
-      'title': classData.title,
-      'room': classData.room,
-      'lecturer': classData.lecturer,
-    }).eq('id', classData.id!);
+  static Future<bool> updateClass(ClassData classData) async {
+    if (!isConfigured || _supabaseClient == null || classData.id == null) return false;
+    try {
+      await _supabaseClient!.from('classes').update({
+        'start_time': classData.start.trim().isNotEmpty ? classData.start.trim() : '08:00',
+        'end_time': classData.end.trim().isNotEmpty ? classData.end.trim() : '09:40',
+        'title': classData.title.trim().isNotEmpty ? classData.title.trim() : 'Mata Kuliah',
+        'room': classData.room.trim().isNotEmpty ? classData.room.trim() : 'Belum ditentukan',
+        'lecturer': classData.lecturer.trim().isNotEmpty ? classData.lecturer.trim() : 'Dosen belum ditentukan',
+      }).eq('id', classData.id!);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  static Future<void> deleteClass(int id) async {
-    if (!isConfigured || _supabaseClient == null) return;
-    await _supabaseClient!.from('classes').delete().eq('id', id);
+  static Future<bool> deleteClass(int id) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('classes').delete().eq('id', id);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ---------- Transactions / Finance ----------
   static Future<List<TransactionData>> fetchTransactions() async {
     if (!isConfigured || _supabaseClient == null) return const [];
-    final response = await _supabaseClient!.from('transactions').select().order('date');
-    return (response as List).map((item) => TransactionData(
-      item['title'] as String,
-      item['date'] as String,
-      item['amount'] as String,
-      item['is_income'] as bool,
-      IconData(int.parse(item['icon'].toString()), fontFamily: 'MaterialIcons'),
-      id: item['id'] as int?,
-    )).toList();
+    try {
+      final response = await _supabaseClient!.from('transactions').select().order('date');
+      return (response as List).map((item) {
+        final iconCode = int.tryParse(item['icon']?.toString() ?? '') ?? 58822;
+        return TransactionData(
+          (item['title'] ?? 'Transaksi').toString(),
+          (item['date'] ?? '27 Des 2026').toString(),
+          (item['amount'] ?? 'Rp 0').toString(),
+          item['is_income'] == true,
+          IconData(iconCode, fontFamily: 'MaterialIcons'),
+          id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
-  static Future<void> addTransaction(TransactionData transaction) async {
-    if (!isConfigured || _supabaseClient == null) return;
-    await _supabaseClient!.from('transactions').insert({
-      'title': transaction.title,
-      'date': transaction.date,
-      'amount': transaction.amount,
-      'is_income': transaction.isIncome,
-      'icon': transaction.icon.codePoint,
-    });
+  static Future<bool> addTransaction(TransactionData transaction) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('transactions').insert({
+        'title': transaction.title.trim().isNotEmpty ? transaction.title.trim() : 'Transaksi',
+        'date': transaction.date.trim().isNotEmpty ? transaction.date.trim() : '27 Des 2026',
+        'amount': transaction.amount.trim().isNotEmpty ? transaction.amount.trim() : 'Rp 0',
+        'is_income': transaction.isIncome,
+        'icon': transaction.icon.codePoint,
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  static Future<void> updateTransaction(TransactionData transaction) async {
-    if (!isConfigured || _supabaseClient == null || transaction.id == null) return;
-    await _supabaseClient!.from('transactions').update({
-      'title': transaction.title,
-      'date': transaction.date,
-      'amount': transaction.amount,
-      'is_income': transaction.isIncome,
-      'icon': transaction.icon.codePoint,
-    }).eq('id', transaction.id!);
+  static Future<bool> updateTransaction(TransactionData transaction) async {
+    if (!isConfigured || _supabaseClient == null || transaction.id == null) return false;
+    try {
+      await _supabaseClient!.from('transactions').update({
+        'title': transaction.title.trim().isNotEmpty ? transaction.title.trim() : 'Transaksi',
+        'date': transaction.date.trim().isNotEmpty ? transaction.date.trim() : '27 Des 2026',
+        'amount': transaction.amount.trim().isNotEmpty ? transaction.amount.trim() : 'Rp 0',
+        'is_income': transaction.isIncome,
+        'icon': transaction.icon.codePoint,
+      }).eq('id', transaction.id!);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  static Future<void> deleteTransaction(int id) async {
-    if (!isConfigured || _supabaseClient == null) return;
-    await _supabaseClient!.from('transactions').delete().eq('id', id);
+  static Future<bool> deleteTransaction(int id) async {
+    if (!isConfigured || _supabaseClient == null) return false;
+    try {
+      await _supabaseClient!.from('transactions').delete().eq('id', id);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static void dispose() {

@@ -752,10 +752,11 @@ class _SchedulePageState extends State<SchedulePage> {
     final lecturerController = TextEditingController(text: initial?.lecturer ?? '');
     final startController = TextEditingController(text: initial?.start ?? '08:00');
     final endController = TextEditingController(text: initial?.end ?? '09:40');
+    String? error;
 
     final result = await showDialog<ClassData>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(title, style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
@@ -768,6 +769,10 @@ class _SchedulePageState extends State<SchedulePage> {
               const SizedBox(width: 10),
               Expanded(child: _DialogField(controller: endController, label: 'Selesai (JJ:MM)')),
             ]),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
+            ],
           ]),
         ),
         actions: [
@@ -775,10 +780,23 @@ class _SchedulePageState extends State<SchedulePage> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: green),
             onPressed: () {
-              if (titleController.text.trim().isEmpty) return;
+              final titleValue = titleController.text.trim();
+              final startValue = startController.text.trim();
+              final endValue = endController.text.trim();
+
+              if (titleValue.isEmpty) {
+                setDialogState(() => error = 'Nama mata kuliah tidak boleh kosong.');
+                return;
+              }
+              if (!RegExp(r'^\d{1,2}:\d{2}$').hasMatch(startValue) || !RegExp(r'^\d{1,2}:\d{2}$').hasMatch(endValue)) {
+                setDialogState(() => error = 'Format waktu harus JJ:MM.');
+                return;
+              }
+
+              setDialogState(() => error = null);
               Navigator.pop(dialogContext, ClassData(
-                startController.text.trim(), endController.text.trim(),
-                titleController.text.trim(), roomController.text.trim().isEmpty ? 'Belum ditentukan' : roomController.text.trim(),
+                startValue, endValue,
+                titleValue, roomController.text.trim().isEmpty ? 'Belum ditentukan' : roomController.text.trim(),
                 lecturerController.text.trim().isEmpty ? 'Dosen belum ditentukan' : lecturerController.text.trim(),
                 id: initial?.id,
               ));
@@ -786,7 +804,7 @@ class _SchedulePageState extends State<SchedulePage> {
             child: const Text('Simpan'),
           ),
         ],
-      ),
+      )),
     );
 
     titleController.dispose();
@@ -960,6 +978,8 @@ class _TasksPageState extends State<TasksPage> {
     final course = TextEditingController(text: initial?.course ?? '');
     final deadline = TextEditingController(text: initial?.deadline ?? '05 Jan 2027 • 23:59');
     String priority = initial?.priority ?? 'Sedang';
+    String? error;
+
     final result = await showDialog<TaskData>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
@@ -970,12 +990,37 @@ class _TasksPageState extends State<TasksPage> {
           _DialogField(controller: course, label: 'Mata kuliah'),
           _DialogField(controller: deadline, label: 'Deadline'),
           DropdownButtonFormField<String>(initialValue: priority, decoration: InputDecoration(labelText: 'Prioritas', filled: true, fillColor: pageBg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none)), items: const ['Tinggi', 'Sedang', 'Rendah'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setDialogState(() => priority = v ?? 'Sedang')),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
+          ],
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
           ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: green), onPressed: () {
-            if (title.text.trim().isEmpty || course.text.trim().isEmpty) return;
-            Navigator.pop(dialogContext, TaskData(title.text.trim(), course.text.trim(), deadline.text.trim(), priority, id: initial?.id));
+            final titleValue = title.text.trim();
+            final courseValue = course.text.trim();
+            final deadlineValue = deadline.text.trim();
+
+            if (titleValue.isEmpty) {
+              setDialogState(() => error = 'Nama tugas tidak boleh kosong.');
+              return;
+            }
+            if (courseValue.isEmpty) {
+              setDialogState(() => error = 'Nama mata kuliah tidak boleh kosong.');
+              return;
+            }
+            if (deadlineValue.isEmpty) {
+              setDialogState(() => error = 'Deadline tidak boleh kosong.');
+              return;
+            }
+            if (priority != 'Tinggi' && priority != 'Sedang' && priority != 'Rendah') {
+              setDialogState(() => error = 'Pilih prioritas yang valid.');
+              return;
+            }
+
+            setDialogState(() => error = null);
+            Navigator.pop(dialogContext, TaskData(titleValue, courseValue, deadlineValue, priority, id: initial?.id));
           }, child: const Text('Simpan', style: TextStyle(color: Colors.white))),
         ],
       )),
@@ -1158,31 +1203,54 @@ class _FinancePageState extends State<FinancePage> {
     final rawAmount = initial == null ? '' : (initial.amount.replaceAll(RegExp(r'[^0-9]'), ''));
     final amountController = TextEditingController(text: rawAmount);
     bool isIncome = initial?.isIncome ?? false;
+    String? error;
+
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(initial == null ? 'Tambah Transaksi' : 'Edit Transaksi', style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: titleController, decoration: const InputDecoration(labelText: 'Nama transaksi', hintText: 'Contoh: Makan siang')),
-          const SizedBox(height: 10),
-          TextField(controller: amountController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nominal (Rp)', hintText: '25000')),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: ChoiceChip(label: const Text('Pengeluaran'), selected: !isIncome, selectedColor: const Color(0xFFFDEEE9), onSelected: (_) => setDialogState(() => isIncome = false))),
-            const SizedBox(width: 8),
-            Expanded(child: ChoiceChip(label: const Text('Pemasukan'), selected: isIncome, selectedColor: lightGreen, onSelected: (_) => setDialogState(() => isIncome = true))),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: titleController, decoration: const InputDecoration(labelText: 'Nama transaksi', hintText: 'Contoh: Makan siang')),
+            const SizedBox(height: 10),
+            TextField(controller: amountController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nominal (Rp)', hintText: '25000')),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: ChoiceChip(label: const Text('Pengeluaran'), selected: !isIncome, selectedColor: const Color(0xFFFDEEE9), onSelected: (_) => setDialogState(() => isIncome = false))),
+              const SizedBox(width: 8),
+              Expanded(child: ChoiceChip(label: const Text('Pemasukan'), selected: isIncome, selectedColor: lightGreen, onSelected: (_) => setDialogState(() => isIncome = true))),
+            ]),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
+            ],
           ]),
-        ]),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
-          ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), style: ElevatedButton.styleFrom(backgroundColor: green), child: const Text('Simpan')),
+          ElevatedButton(onPressed: () {
+            final titleValue = titleController.text.trim();
+            final rawValue = amountController.text.replaceAll('.', '').replaceAll(',', '').trim();
+            final amount = int.tryParse(rawValue);
+            if (titleValue.isEmpty) {
+              setDialogState(() => error = 'Nama transaksi tidak boleh kosong.');
+              return;
+            }
+            if (amount == null || amount <= 0) {
+              setDialogState(() => error = 'Nominal harus angka lebih dari 0.');
+              return;
+            }
+            setDialogState(() => error = null);
+            Navigator.pop(dialogContext, true);
+          }, style: ElevatedButton.styleFrom(backgroundColor: green), child: const Text('Simpan')),
         ],
       )),
     );
-    final isValid = titleController.text.trim().isNotEmpty && (int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0) > 0;
-    if (saved == true && isValid) {
-      final amount = int.parse(amountController.text.replaceAll('.', '').replaceAll(',', ''));
+
+    if (saved == true) {
+      final rawValue = amountController.text.replaceAll('.', '').replaceAll(',', '').trim();
+      final amount = int.tryParse(rawValue)!;
       final formatted = '${isIncome ? '+' : '−'} Rp ${_formatRupiah(amount)}';
       return TransactionData(
         titleController.text.trim(),
