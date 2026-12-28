@@ -104,8 +104,9 @@ class SupabaseService {
           .timeout(const Duration(seconds: 12));
       lastError = null;
       return List<Map<String, dynamic>>.from(response as List);
-    } catch (_) {
+    } catch (e) {
       lastError = 'Gagal memuat data dari server. Periksa koneksi internet.';
+      debugPrint('SUPABASE QUERY ERROR: $e');
       return null;
     }
   }
@@ -136,7 +137,8 @@ class SupabaseService {
         'priority': task.priority.trim().isNotEmpty ? task.priority.trim() : 'Sedang',
       });
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -151,7 +153,8 @@ class SupabaseService {
         'priority': task.priority.trim().isNotEmpty ? task.priority.trim() : 'Sedang',
       }).eq('id', task.id!);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -161,7 +164,8 @@ class SupabaseService {
     try {
       await _supabaseClient!.from('tasks').delete().eq('id', id);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -173,7 +177,8 @@ class SupabaseService {
         'is_completed': isCompleted,
       }).eq('id', id);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -205,7 +210,8 @@ class SupabaseService {
         'lecturer': classData.lecturer.trim().isNotEmpty ? classData.lecturer.trim() : 'Dosen belum ditentukan',
       });
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -221,7 +227,8 @@ class SupabaseService {
         'lecturer': classData.lecturer.trim().isNotEmpty ? classData.lecturer.trim() : 'Dosen belum ditentukan',
       }).eq('id', classData.id!);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -231,7 +238,8 @@ class SupabaseService {
     try {
       await _supabaseClient!.from('classes').delete().eq('id', id);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -265,7 +273,8 @@ class SupabaseService {
         'category': transaction.category.trim().isNotEmpty ? transaction.category.trim() : 'Lainnya',
       });
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -282,7 +291,8 @@ class SupabaseService {
         'category': transaction.category.trim().isNotEmpty ? transaction.category.trim() : 'Lainnya',
       }).eq('id', transaction.id!);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -292,7 +302,8 @@ class SupabaseService {
     try {
       await _supabaseClient!.from('transactions').delete().eq('id', id);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -315,7 +326,8 @@ class SupabaseService {
         'display_name': profile.displayName.trim().isNotEmpty ? profile.displayName.trim() : 'Mahasiswa',
       }).eq('id', profile.id!);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -343,7 +355,8 @@ class SupabaseService {
         'color': budget.color,
       });
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -357,7 +370,8 @@ class SupabaseService {
         'color': budget.color,
       }).eq('id', budget.id!);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }
@@ -367,7 +381,8 @@ class SupabaseService {
     try {
       await _supabaseClient!.from('budgets').delete().eq('id', id);
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
       return false;
     }
   }

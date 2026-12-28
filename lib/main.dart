@@ -909,11 +909,9 @@ class _SchedulePageState extends State<SchedulePage> {
       )),
     );
 
-    titleController.dispose();
-    roomController.dispose();
-    lecturerController.dispose();
-    startController.dispose();
-    endController.dispose();
+    // Controller bersifat lokal dan tidak di-dispose di sini — dialog masih
+    // beranimasi keluar saat showDialog kembali, dan dispose dini membuat
+    // TextField melakukan update terakhir pada controller yang sudah disposed.
     return result;
   }
 
@@ -960,6 +958,30 @@ class _SchedulePageState extends State<SchedulePage> {
       final refreshed = await SupabaseService.fetchClasses();
       if (mounted) setState(() => schedule = refreshed);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal berhasil dihapus.')));
+    }
+  }
+
+  Future<void> _showClassPopupMenu(BuildContext anchorContext, ClassData item) async {
+    final RenderBox? box = anchorContext.findRenderObject() as RenderBox?;
+    final Offset position = box != null ? box.localToGlobal(Offset.zero) : Offset.zero;
+    final Size size = box != null ? box.size : Size.zero;
+    final result = await showMenu<String>(
+      context: anchorContext,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(position.dx + size.width - 160, position.dy + 10, 160, 80),
+        Offset.zero & View.of(anchorContext).physicalSize / View.of(anchorContext).devicePixelRatio,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      items: const [
+        PopupMenuItem(value: 'edit', height: 36, child: Row(children: [Icon(Icons.edit_outlined, size: 16), SizedBox(width: 8), Text('Edit', style: TextStyle(fontSize: 12, color: darkText))])),
+        PopupMenuItem(value: 'delete', height: 36, child: Row(children: [Icon(Icons.delete_outline, size: 16, color: Color(0xFFA64837)), SizedBox(width: 8), Text('Hapus', style: TextStyle(fontSize: 12, color: Color(0xFFA64837)))])),
+      ],
+    );
+    if (result == 'edit') {
+      editClass(item);
+    }
+    if (result == 'delete') {
+      deleteClass(item);
     }
   }
 
@@ -1019,10 +1041,8 @@ class _SchedulePageState extends State<SchedulePage> {
             )
           else
             ...classes.map((item) => _TimelineClass(
-              time: item.start, end: item.end, title: item.title,
-              room: item.room, lecturer: item.lecturer,
-              onEdit: () => editClass(item),
-              onDelete: () => deleteClass(item),
+              item: item,
+              onMenu: (tapCtx) => _showClassPopupMenu(tapCtx, item),
             )),
         ],
       ),
@@ -1148,7 +1168,10 @@ class _TasksPageState extends State<TasksPage> {
         ],
       )),
     );
-    title.dispose(); course.dispose(); deadline.dispose();
+    // Jangan dispose controller di sini: route dialog masih beranimasi keluar
+    // saat showDialog kembali, sehingga TextField bisa melakukan update terakhir
+    // dan memanggil addListener pada controller yang sudah disposed (crash).
+    // Controller bersifat lokal dan akan dibersihkan oleh GC setelah dialog benar-benar terhapus.
     return result;
   }
 
@@ -1238,6 +1261,30 @@ class _TasksPageState extends State<TasksPage> {
     }
   }
 
+  Future<void> _showTaskPopupMenu(BuildContext anchorContext, TaskData item) async {
+    final RenderBox? box = anchorContext.findRenderObject() as RenderBox?;
+    final Offset position = box != null ? box.localToGlobal(Offset.zero) : Offset.zero;
+    final Size size = box != null ? box.size : Size.zero;
+    final result = await showMenu<String>(
+      context: anchorContext,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(position.dx + size.width - 160, position.dy + 10, 160, 80),
+        Offset.zero & View.of(anchorContext).physicalSize / View.of(anchorContext).devicePixelRatio,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      items: const [
+        PopupMenuItem(value: 'edit', height: 36, child: Row(children: [Icon(Icons.edit_outlined, size: 16), SizedBox(width: 8), Text('Edit', style: TextStyle(fontSize: 12, color: darkText))])),
+        PopupMenuItem(value: 'delete', height: 36, child: Row(children: [Icon(Icons.delete_outline, size: 16, color: Color(0xFFA64837)), SizedBox(width: 8), Text('Hapus', style: TextStyle(fontSize: 12, color: Color(0xFFA64837)))])),
+      ],
+    );
+    if (result == 'edit') {
+      editTask(item);
+    }
+    if (result == 'delete') {
+      deleteTask(item);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final waitingCount = tasks.where((t) => !t.isCompleted).length;
@@ -1315,8 +1362,7 @@ class _TasksPageState extends State<TasksPage> {
                     data: entry.value,
                     isCompleted: entry.value.isCompleted,
                     onChanged: (value) => toggleCompleted(entry.value, value),
-                    onEdit: () => editTask(entry.value),
-                    onDelete: () => deleteTask(entry.value),
+                    onMenu: (tapCtx) => _showTaskPopupMenu(tapCtx, entry.value),
                   ),
                 )),
               const SizedBox(height: 8),
@@ -1885,22 +1931,22 @@ class _AmountLabel extends StatelessWidget {
 }
 
 class _TimelineClass extends StatelessWidget {
-  final String time, end, title, room, lecturer;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  const _TimelineClass({required this.time, required this.end, required this.title, required this.room, required this.lecturer, required this.onEdit, required this.onDelete});
+  final ClassData item;
+  final void Function(BuildContext) onMenu;
+  const _TimelineClass({required this.item, required this.onMenu});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget build(BuildContext context) => Builder(
+    builder: (tapContext) => Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(
           width: 64,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(time, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: darkText)),
+            Text(item.start, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: darkText)),
             const SizedBox(height: 5),
-            Text(end, style: const TextStyle(fontSize: 10, color: mutedText)),
+            Text(item.end, style: const TextStyle(fontSize: 10, color: mutedText)),
           ]),
         ),
         SizedBox(
@@ -1931,38 +1977,24 @@ class _TimelineClass extends StatelessWidget {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText))),
-                PopupMenuButton<String>(
-                  tooltip: 'Aksi',
-                  padding: EdgeInsets.zero,
-                  iconSize: 18,
-                  icon: const Icon(Icons.more_vert, color: mutedText),
-                  style: IconButton.styleFrom(minimumSize: const Size(32, 32), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                  onSelected: (value) {
-                    if (value == 'edit') {
-                      onEdit();
-                    }
-                    if (value == 'delete') {
-                      onDelete();
-                    }
-                  },
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'edit', height: 36, child: Row(children: [Icon(Icons.edit_outlined, size: 16), SizedBox(width: 8), Text('Edit', style: TextStyle(fontSize: 12, color: darkText))])),
-                    PopupMenuItem(value: 'delete', height: 36, child: Row(children: [Icon(Icons.delete_outline, size: 16, color: Color(0xFFA64837)), SizedBox(width: 8), Text('Hapus', style: TextStyle(fontSize: 12, color: Color(0xFFA64837)))])),
-                  ],
+                Expanded(child: Text(item.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: darkText))),
+                InkWell(
+                  borderRadius: BorderRadius.circular(32),
+                  onTap: () => onMenu(tapContext),
+                  child: const Icon(Icons.more_vert, color: mutedText),
                 ),
               ]),
               const SizedBox(height: 12),
               Row(children: [
                 const Icon(Icons.location_on_outlined, size: 15, color: mutedText),
                 const SizedBox(width: 6),
-                Expanded(child: Text(room, style: const TextStyle(fontSize: 11, color: mutedText))),
+                Expanded(child: Text(item.room, style: const TextStyle(fontSize: 11, color: mutedText))),
               ]),
               const SizedBox(height: 8),
               Row(children: [
                 const Icon(Icons.person_outline, size: 15, color: mutedText),
                 const SizedBox(width: 6),
-                Expanded(child: Text(lecturer, style: const TextStyle(fontSize: 11, color: mutedText))),
+                Expanded(child: Text(item.lecturer, style: const TextStyle(fontSize: 11, color: mutedText))),
               ]),
               const SizedBox(height: 14),
               Wrap(spacing: 8, runSpacing: 8, children: const [
@@ -1973,6 +2005,7 @@ class _TimelineClass extends StatelessWidget {
           ),
         ),
       ]),
+    ),
     ),
   );
 }
@@ -1993,9 +2026,8 @@ class TaskCard extends StatelessWidget {
   final TaskData data;
   final bool isCompleted;
   final ValueChanged<bool> onChanged;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  const TaskCard({super.key, required this.data, required this.isCompleted, required this.onChanged, required this.onEdit, required this.onDelete});
+  final void Function(BuildContext) onMenu;
+  const TaskCard({super.key, required this.data, required this.isCompleted, required this.onChanged, required this.onMenu});
 
   @override
   Widget build(BuildContext context) {
@@ -2010,9 +2042,8 @@ class TaskCard extends StatelessWidget {
             ? const Color(0xFF785407)
             : green;
 
-    return AnimatedContainer(
+    return Builder(builder: (tapContext) => AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      height: 110,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 11),
       decoration: BoxDecoration(
         color: cardWhite,
@@ -2062,24 +2093,10 @@ class TaskCard extends StatelessWidget {
             child: Text(data.priority, style: TextStyle(fontSize: 10, color: priorityFg, fontWeight: FontWeight.w600)),
           ),
           const SizedBox(width: 4),
-          PopupMenuButton<String>(
-            tooltip: 'Aksi',
-            padding: EdgeInsets.zero,
-            iconSize: 18,
-            icon: const Icon(Icons.more_vert, color: mutedText),
-            style: IconButton.styleFrom(minimumSize: const Size(30, 30), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            onSelected: (value) {
-              if (value == 'edit') {
-                onEdit();
-              }
-              if (value == 'delete') {
-                onDelete();
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'edit', height: 36, child: Row(children: [Icon(Icons.edit_outlined, size: 16), SizedBox(width: 8), Text('Edit', style: TextStyle(fontSize: 12, color: darkText))])),
-              PopupMenuItem(value: 'delete', height: 36, child: Row(children: [Icon(Icons.delete_outline, size: 16, color: Color(0xFFA64837)), SizedBox(width: 8), Text('Hapus', style: TextStyle(fontSize: 12, color: Color(0xFFA64837)))])),
-            ],
+          InkWell(
+            borderRadius: BorderRadius.circular(32),
+            onTap: () => onMenu(tapContext),
+            child: const Icon(Icons.more_vert, color: mutedText),
           ),
         ]),
         Padding(
@@ -2094,9 +2111,8 @@ class TaskCard extends StatelessWidget {
             ),
           ),
         ),
-        const Spacer(),
         Padding(
-          padding: const EdgeInsets.only(left: 34),
+          padding: const EdgeInsets.only(left: 34, top: 5),
           child: Row(children: [
             const Icon(Icons.access_time_rounded, size: 14, color: mutedText),
             const SizedBox(width: 6),
@@ -2104,7 +2120,7 @@ class TaskCard extends StatelessWidget {
           ]),
         ),
       ]),
-    );
+    ));
   }
 }
 
