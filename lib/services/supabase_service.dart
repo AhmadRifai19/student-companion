@@ -241,13 +241,12 @@ class SupabaseService {
     final rows = await _query('transactions', 'date');
     if (rows == null) return const [];
     return rows.map((item) {
-      final iconCode = int.tryParse(item['icon']?.toString() ?? '') ?? 58822;
       return TransactionData(
         (item['title'] ?? 'Transaksi').toString(),
         (item['date'] ?? '27 Des 2026').toString(),
         (item['amount'] ?? 'Rp 0').toString(),
         item['is_income'] == true,
-        IconData(iconCode, fontFamily: 'MaterialIcons'),
+        IconData(58822, fontFamily: 'MaterialIcons'),
         id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
         category: (item['category'] ?? 'Lainnya').toString(),
       );

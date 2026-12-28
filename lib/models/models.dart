@@ -33,5 +33,5 @@ class BudgetData {
   final String category;
   final int amount;
   final String color;
-  const BudgetData({this.id, required this.category, required this.amount, required this.color});
+  const BudgetData({this.id, required this.category, required this.amount, this.color = '#2D6A4F'});
 }

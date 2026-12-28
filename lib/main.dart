@@ -45,6 +45,7 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   int selectedIndex = 0;
+  final GlobalKey<_TasksPageState> _tasksKey = GlobalKey();
 
   void showSettings() {
     showModalBottomSheet(
@@ -81,21 +82,12 @@ class _MainNavigationState extends State<MainNavigation> {
           onFinance: () => setState(() => selectedIndex = 3),
           onSchedule: () => setState(() => selectedIndex = 1),
           onTasks: () => setState(() => selectedIndex = 2),
+          onAddTask: () => _tasksKey.currentState?.addTask(),
         ),
         const SchedulePage(),
-        const TasksPage(),
+        TasksPage(key: _tasksKey),
         const FinancePage(),
       ]),
-      floatingActionButton: selectedIndex == 0 || selectedIndex == 2
-          ? FloatingActionButton(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Aksi tambah bisa dihubungkan ke halaman form.')),
-              ),
-              backgroundColor: green,
-              elevation: 5,
-              child: const Icon(Icons.add, color: Colors.white, size: 26),
-            )
-          : null,
       bottomNavigationBar: _BottomNavigation(
         selectedIndex: selectedIndex,
         onTap: (index) => setState(() => selectedIndex = index),
@@ -185,6 +177,7 @@ class HomePage extends StatefulWidget {
   final VoidCallback onFinance;
   final VoidCallback onSchedule;
   final VoidCallback onTasks;
+  final VoidCallback onAddTask;
 
   const HomePage({
     super.key,
@@ -192,6 +185,7 @@ class HomePage extends StatefulWidget {
     required this.onFinance,
     required this.onSchedule,
     required this.onTasks,
+    required this.onAddTask,
   });
 
   @override
@@ -293,8 +287,9 @@ class _HomePageState extends State<HomePage> {
         .where((item) => !item.isIncome)
         .fold<int>(0, (sum, item) => sum + parseAmountValue(item.amount));
     final balance = totalIncome - totalExpense;
-    final double budgetUsedPercent = totalIncome > 0
-        ? ((totalExpense / totalIncome) * 100).toDouble().clamp(0.0, 100.0).toDouble()
+    final totalBudget = budgetData.fold<int>(0, (sum, b) => sum + b.amount);
+    final double budgetUsedPercent = totalBudget > 0
+        ? ((totalExpense / totalBudget) * 100).clamp(0.0, 100.0).toDouble()
         : 0.0;
     final firstClass = classes.isNotEmpty ? classes.first : null;
     final pendingTasks = tasks.where((task) => !task.isCompleted).toList();
@@ -302,77 +297,91 @@ class _HomePageState extends State<HomePage> {
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
+      child: Stack(
         children: [
-          // Header dibuat sederhana agar sapaan tetap menjadi fokus utama.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Halo, ${profileData?.displayName ?? 'Mahasiswa'}!', style: const TextStyle(
-                      fontSize: 22, height: 1.15,
-                      fontWeight: FontWeight.w700, color: darkText,
-                      letterSpacing: -.35,
-                    )),
-                    const SizedBox(height: 7),
-                    Row(
+              // Header dibuat sederhana agar sapaan tetap menjadi fokus utama.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.calendar_today_rounded, size: 12, color: mutedText),
-                        const SizedBox(width: 6),
-                        Text(_formatDateString(DateTime.now()), style: const TextStyle(
-                          fontSize: 12, height: 1.2, color: mutedText,
+                        Text('Halo, ${profileData?.displayName ?? 'Mahasiswa'}!', style: const TextStyle(
+                          fontSize: 22, height: 1.15,
+                          fontWeight: FontWeight.w700, color: darkText,
+                          letterSpacing: -.35,
                         )),
+                        const SizedBox(height: 7),
+                        Row(
+                          children: [
+                            const Icon(Icons.calendar_today_rounded, size: 12, color: mutedText),
+                            const SizedBox(width: 6),
+                            Text(_formatDateString(DateTime.now()), style: const TextStyle(
+                              fontSize: 12, height: 1.2, color: mutedText,
+                            )),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
+                  _CircleButton(icon: Icons.settings_outlined, onTap: widget.onSettings),
+                ],
+              ),
+              const SizedBox(height: 22),
+              if (loading)
+                const _LoadingState()
+              else if (loadError != null)
+                _OfflineFallback(message: loadError!, onRetry: _loadData)
+              else ...[
+                GestureDetector(
+                  onTap: widget.onFinance,
+                  child: _HomeFinanceCard(
+                    balanceText: 'Rp ${formatRupiah(balance)}',
+                    expenseText: 'Rp ${formatRupiah(totalExpense)}',
+                    budgetUsedPercent: budgetUsedPercent,
+                  ),
                 ),
-              ),
-              _CircleButton(icon: Icons.settings_outlined, onTap: widget.onSettings),
-            ],
-          ),
-          const SizedBox(height: 22),
-          if (loading)
-            const _LoadingState()
-          else if (loadError != null)
-            _OfflineFallback(message: loadError!, onRetry: _loadData)
-          else ...[
-            GestureDetector(
-              onTap: widget.onFinance,
-              child: _HomeFinanceCard(
-                balanceText: 'Rp ${formatRupiah(balance)}',
-                expenseText: 'Rp ${formatRupiah(totalExpense)}',
-                budgetUsedPercent: budgetUsedPercent,
-              ),
-            ),
-            const SizedBox(height: 24),
-            _HomeSectionHeading(
-              title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: widget.onSchedule,
-            ),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: widget.onSchedule,
-              child: _HomeTodayClassCard(item: firstClass),
-            ),
-            const SizedBox(height: 25),
-            _HomeSectionHeading(
-              title: 'Tugas Terdekat', action: 'Lihat semua', onTap: widget.onTasks,
-            ),
-            const SizedBox(height: 12),
-            if (tasks.isEmpty)
-              const _HomeTaskEmptyState()
-            else if (pendingTasks.isEmpty)
-              const _HomeTaskAllCompleted()
-            else ...[
-              for (final task in upcomingTasks) ...[
-                if (task != upcomingTasks.last) const SizedBox(height: 10),
-                _HomeTaskPreview(item: task, deadlineText: formatTaskDeadline(task), isCompleted: task.isCompleted),
+                const SizedBox(height: 24),
+                _HomeSectionHeading(
+                  title: 'Jadwal Hari Ini', action: 'Lihat jadwal', onTap: widget.onSchedule,
+                ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: widget.onSchedule,
+                  child: _HomeTodayClassCard(item: firstClass),
+                ),
+                const SizedBox(height: 25),
+                _HomeSectionHeading(
+                  title: 'Tugas Terdekat', action: 'Lihat semua', onTap: widget.onTasks,
+                ),
+                const SizedBox(height: 12),
+                if (tasks.isEmpty)
+                  const _HomeTaskEmptyState()
+                else if (pendingTasks.isEmpty)
+                  const _HomeTaskAllCompleted()
+                else ...[
+                  for (final task in upcomingTasks) ...[
+                    if (task != upcomingTasks.last) const SizedBox(height: 10),
+                    _HomeTaskPreview(item: task, deadlineText: formatTaskDeadline(task), isCompleted: task.isCompleted),
+                  ],
+                ],
               ],
             ],
-          ],
+          ),
+          Positioned(
+            right: 20,
+            bottom: 22,
+            child: FloatingActionButton(
+              onPressed: widget.onAddTask,
+              backgroundColor: green,
+              elevation: 5,
+              child: const Icon(Icons.add, color: Colors.white, size: 25),
+            ),
+          ),
         ],
       ),
     );
@@ -1237,71 +1246,85 @@ class _TasksPageState extends State<TasksPage> {
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(19, 8, 19, 100),
+      child: Stack(
         children: [
-          Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Tugas Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
-              const SizedBox(height: 5),
-              Text('$waitingCount tugas menunggu', style: const TextStyle(fontSize: 12, color: mutedText)),
-            ])),
-            _CircleButton(icon: searching ? Icons.close : Icons.search, onTap: () => setState(() { searching = !searching; searchController.clear(); })),
-          ]),
-          if (searching) ...[
-            const SizedBox(height: 14),
-            TextField(controller: searchController, onChanged: (_) => setState(() {}), autofocus: true, decoration: InputDecoration(hintText: 'Cari nama tugas atau mata kuliah', prefixIcon: const Icon(Icons.search, color: green), filled: true, fillColor: cardWhite, contentPadding: const EdgeInsets.symmetric(vertical: 12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
-          ],
-          const SizedBox(height: 18),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: List.generate(filters.length, (index) => Padding(
-                padding: const EdgeInsets.only(right: 7),
-                child: GestureDetector(
-                  onTap: () => setState(() => filter = index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    height: 34,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: filter == index ? green : cardWhite,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: filter == index ? green : const Color(0xFFE8EFEB)),
+          ListView(
+            padding: const EdgeInsets.fromLTRB(19, 8, 19, 100),
+            children: [
+              Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Tugas Kuliah', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: darkText)),
+                  const SizedBox(height: 5),
+                  Text('$waitingCount tugas menunggu', style: const TextStyle(fontSize: 12, color: mutedText)),
+                ])),
+                _CircleButton(icon: searching ? Icons.close : Icons.search, onTap: () => setState(() { searching = !searching; searchController.clear(); })),
+              ]),
+              if (searching) ...[
+                const SizedBox(height: 14),
+                TextField(controller: searchController, onChanged: (_) => setState(() {}), autofocus: true, decoration: InputDecoration(hintText: 'Cari nama tugas atau mata kuliah', prefixIcon: const Icon(Icons.search, color: green), filled: true, fillColor: cardWhite, contentPadding: const EdgeInsets.symmetric(vertical: 12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
+              ],
+              const SizedBox(height: 18),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: List.generate(filters.length, (index) => Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: GestureDetector(
+                      onTap: () => setState(() => filter = index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: filter == index ? green : cardWhite,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: filter == index ? green : const Color(0xFFE8EFEB)),
+                        ),
+                        child: Text(filters[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: filter == index ? Colors.white : mutedText)),
+                      ),
                     ),
-                    child: Text(filters[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: filter == index ? Colors.white : mutedText)),
-                  ),
+                  )),
                 ),
-              )),
+              ),
+              const SizedBox(height: 22),
+              Row(children: [
+                const Text('Tugas kamu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
+                const Spacer(),
+                Text('${visible.length} tugas', style: const TextStyle(fontSize: 11, color: mutedText)),
+              ]),
+              const SizedBox(height: 12),
+              if (loading)
+                const _LoadingState(message: 'Memuat tugas...')
+              else if (loadError != null)
+                _OfflineFallback(message: loadError!, onRetry: _loadData)
+              else if (visible.isEmpty)
+                const _EmptyState(title: 'Tidak ada tugas', subtitle: 'Belum ada tugas yang sesuai dengan filter ini.', icon: Icons.task_alt_outlined)
+              else
+                ...visible.map((entry) => Padding(
+                  padding: const EdgeInsets.only(bottom: 11),
+                  child: TaskCard(
+                    data: entry.value,
+                    isCompleted: entry.value.isCompleted,
+                    onChanged: (value) => toggleCompleted(entry.value, value),
+                    onEdit: () => editTask(entry.value),
+                    onDelete: () => deleteTask(entry.value),
+                  ),
+                )),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(onPressed: addTask, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah tugas'), style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(vertical: 13))),
+            ],
+          ),
+          Positioned(
+            right: 20,
+            bottom: 22,
+            child: FloatingActionButton(
+              onPressed: addTask,
+              backgroundColor: green,
+              elevation: 5,
+              child: const Icon(Icons.add, color: Colors.white, size: 25),
             ),
           ),
-          const SizedBox(height: 22),
-          Row(children: [
-            const Text('Tugas kamu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
-            const Spacer(),
-            Text('${visible.length} tugas', style: const TextStyle(fontSize: 11, color: mutedText)),
-          ]),
-          const SizedBox(height: 12),
-          if (loading)
-            const _LoadingState(message: 'Memuat tugas...')
-          else if (loadError != null)
-            _OfflineFallback(message: loadError!, onRetry: _loadData)
-          else if (visible.isEmpty)
-            const _EmptyState(title: 'Tidak ada tugas', subtitle: 'Belum ada tugas yang sesuai dengan filter ini.', icon: Icons.task_alt_outlined)
-          else
-            ...visible.map((entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 11),
-              child: TaskCard(
-                data: entry.value,
-                isCompleted: entry.value.isCompleted,
-                onChanged: (value) => toggleCompleted(entry.value, value),
-                onEdit: () => editTask(entry.value),
-                onDelete: () => deleteTask(entry.value),
-              ),
-            )),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: addTask, icon: const Icon(Icons.add, size: 18), label: const Text('Tambah tugas'), style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(vertical: 13))),
         ],
       ),
     );
@@ -1440,7 +1463,11 @@ class _FinancePageState extends State<FinancePage> {
     return '${now.day} ${months[now.month] ?? ''} ${now.year}';
   }
 
-  List<String> _categoryOptions() => budgets.map((b) => b.category).toList();
+  List<String> _categoryOptions() {
+    final categories = budgets.map((b) => b.category).toList();
+    if (!categories.contains('Lainnya')) categories.add('Lainnya');
+    return categories;
+  }
 
   Future<TransactionData?> _showTransactionDialog({TransactionData? initial}) async {
     final titleController = TextEditingController(text: initial?.title ?? '');
