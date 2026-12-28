@@ -978,13 +978,13 @@ class _FinancePageState extends State<FinancePage> {
         ListView(
           padding: const EdgeInsets.fromLTRB(19, 8, 19, 110),
           children: [
-            const Text('Keuangan', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: darkText)),
+            const Text('Keuangan', style: TextStyle(fontSize: 22, height: 1.15, letterSpacing: -.35, fontWeight: FontWeight.bold, color: darkText)),
             const SizedBox(height: 5),
             const Text('Desember 2026', style: TextStyle(fontSize: 12, color: mutedText)),
             const SizedBox(height: 18),
             Container(
               height: 42, padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]),
+              decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.65)), borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 3))]),
               child: Row(children: List.generate(3, (index) {
                 const labels = ['Transaksi', 'Statistik', 'Anggaran'];
                 const icons = [Icons.receipt_long_outlined, Icons.pie_chart_outline, Icons.bar_chart_rounded];
@@ -1043,12 +1043,12 @@ class _FinancePageState extends State<FinancePage> {
               const SizedBox(height: 10),
               _FinanceBreakdownCard(title: 'Belanja & lainnya', amount: 'Rp 600.000', percent: .34, color: const Color(0xFF8A78B8)),
               const SizedBox(height: 16),
-              Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16)), child: const Row(children: [Icon(Icons.insights_outlined, color: green, size: 22), SizedBox(width: 12), Expanded(child: Text('Pengeluaran bulan ini sebesar Rp 1.800.000 dari total pemasukan Rp 5.250.000.', style: TextStyle(fontSize: 12, height: 1.5, color: mutedText)))])),
+              Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]), child: const Row(children: [Icon(Icons.insights_outlined, color: green, size: 22), SizedBox(width: 12), Expanded(child: Text('Pengeluaran bulan ini sebesar Rp 1.800.000 dari total pemasukan Rp 5.250.000.', style: TextStyle(fontSize: 12, height: 1.5, color: mutedText)))])),
             ] else ...[
               const SizedBox(height: 20),
               const Text('Anggaran bulanan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText)),
               const SizedBox(height: 12),
-              Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Total anggaran', style: TextStyle(fontSize: 11, color: mutedText)),
                 const SizedBox(height: 5),
                 const Text('Rp 2.500.000', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: darkText)),
@@ -1079,7 +1079,7 @@ class _FinanceBreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16)),
+    decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.025), blurRadius: 12, offset: const Offset(0, 3))]),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Expanded(child: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: darkText))), Text(amount, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: darkText))]),
       const SizedBox(height: 11),
@@ -1324,16 +1324,16 @@ class _TransactionTile extends StatelessWidget {
     height: 62,
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.symmetric(horizontal: 14),
-    decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.03), blurRadius: 10, offset: const Offset(0, 3))]),
+    decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 4))]),
     child: Row(children: [
       Container(width: 40, height: 40, decoration: BoxDecoration(color: data.isIncome ? lightGreen : const Color(0xFFFDEEE9), shape: BoxShape.circle), child: Icon(data.icon, size: 20, color: data.isIncome ? green : const Color(0xFFA64837))),
       const SizedBox(width: 12),
       Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(data.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+        Text(data.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
         const SizedBox(height: 3),
         Text(data.date, style: const TextStyle(fontSize: 10, color: mutedText)),
       ])),
-      Text(data.amount, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: data.isIncome ? green : const Color(0xFFA64837))),
+      Flexible(child: Text(data.amount, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: data.isIncome ? green : const Color(0xFFA64837)))),
       const SizedBox(width: 6),
       const Icon(Icons.more_horiz, size: 17, color: mutedText),
     ]),
