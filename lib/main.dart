@@ -842,11 +842,16 @@ class _TasksPageState extends State<TasksPage> {
                 padding: const EdgeInsets.only(right: 7),
                 child: GestureDetector(
                   onTap: () => setState(() => filter = index),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
                     height: 34,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: filter == index ? green : cardWhite, borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(
+                      color: filter == index ? green : cardWhite,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: filter == index ? green : const Color(0xFFE8EFEB)),
+                    ),
                     child: Text(filters[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: filter == index ? Colors.white : mutedText)),
                   ),
                 ),
@@ -1222,31 +1227,90 @@ class _TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color priorityBg = data.priority == 'Tinggi' ? const Color(0xFFFDEEE9) : data.priority == 'Sedang' ? const Color(0xFFFDF6E3) : lightGreen;
-    final Color priorityFg = data.priority == 'Tinggi' ? const Color(0xFFA64837) : data.priority == 'Sedang' ? const Color(0xFF785407) : green;
-    return Container(
+    final Color priorityBg = data.priority == 'Tinggi'
+        ? const Color(0xFFFDEEE9)
+        : data.priority == 'Sedang'
+            ? const Color(0xFFFDF6E3)
+            : lightGreen;
+    final Color priorityFg = data.priority == 'Tinggi'
+        ? const Color(0xFFA64837)
+        : data.priority == 'Sedang'
+            ? const Color(0xFF785407)
+            : green;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
       height: 110,
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
-      decoration: BoxDecoration(color: cardWhite, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 4))]),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 11),
+      decoration: BoxDecoration(
+        color: cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF0F4F1)),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 4)),
+        ],
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          SizedBox(width: 22, height: 22, child: Checkbox(value: isCompleted, onChanged: (value) => onChanged(value ?? false), activeColor: green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap)),
+          InkWell(
+            onTap: () => onChanged(!isCompleted),
+            borderRadius: BorderRadius.circular(7),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: isCompleted ? green : Colors.white,
+                border: Border.all(color: isCompleted ? green : const Color(0xFFC8D7CE), width: 1.5),
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: isCompleted ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
+            ),
+          ),
           const SizedBox(width: 12),
-          Expanded(child: Text(data.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: darkText, decoration: isCompleted ? TextDecoration.lineThrough : null))),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: priorityBg, borderRadius: BorderRadius.circular(12)), child: Text(data.priority, style: TextStyle(fontSize: 10, color: priorityFg, fontWeight: FontWeight.w600))),
+          Expanded(
+            child: Text(
+              data.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isCompleted ? mutedText : darkText,
+                decoration: isCompleted ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            constraints: const BoxConstraints(minWidth: 62),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(color: priorityBg, borderRadius: BorderRadius.circular(12)),
+            child: Text(data.priority, style: TextStyle(fontSize: 10, color: priorityFg, fontWeight: FontWeight.w600)),
+          ),
         ]),
         Padding(
           padding: const EdgeInsets.only(left: 34, top: 5),
-          child: Row(children: [
-            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFE6F1F6), borderRadius: BorderRadius.circular(11)), child: Text(data.course, style: const TextStyle(fontSize: 10, color: Color(0xFF386783)))),
-          ]),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 220),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(color: const Color(0xFFE6F1F6), borderRadius: BorderRadius.circular(11)),
+              child: Text(data.course, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF386783))),
+            ),
+          ),
         ),
         const Spacer(),
-        Padding(padding: const EdgeInsets.only(left: 34), child: Row(children: [
-          const Icon(Icons.access_time, size: 14, color: mutedText),
-          const SizedBox(width: 6),
-          Text(data.deadline, style: const TextStyle(fontSize: 11, color: mutedText)),
-        ])),
+        Padding(
+          padding: const EdgeInsets.only(left: 34),
+          child: Row(children: [
+            const Icon(Icons.access_time_rounded, size: 14, color: mutedText),
+            const SizedBox(width: 6),
+            Expanded(child: Text(data.deadline, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: mutedText))),
+          ]),
+        ),
       ]),
     );
   }
