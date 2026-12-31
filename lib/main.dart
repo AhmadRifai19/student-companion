@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'models/models.dart';
 import 'services/supabase_service.dart';
 
@@ -1583,6 +1585,8 @@ class _FinancePageState extends State<FinancePage> {
     bool isIncome = initial?.isIncome ?? false;
     String category = initial?.category ?? 'Lainnya';
     String? error;
+    File? receiptFile;
+    final picker = ImagePicker();
 
     final saved = await showDialog<bool>(
       context: context,
@@ -1602,11 +1606,85 @@ class _FinancePageState extends State<FinancePage> {
             ]),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
-              initialValue: category,
+              value: category,
               decoration: InputDecoration(labelText: 'Kategori', filled: true, fillColor: pageBg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide.none)),
               items: _categoryOptions().map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => setDialogState(() => category = v ?? 'Lainnya'),
             ),
+            const SizedBox(height: 18),
+            // Foto bukti (opsional)
+            Row(children: [
+              const Icon(Icons.photo_camera_outlined, size: 18, color: mutedText),
+              const SizedBox(width: 6),
+              const Text('Foto bukti (opsional)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+            ]),
+            const SizedBox(height: 10),
+            Container(
+              height: 120,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: pageBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: softBorder),
+              ),
+              child: receiptFile != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.file(receiptFile!, fit: BoxFit.cover, width: double.infinity),
+                    )
+                  : const Center(
+                      child: Icon(Icons.image_outlined, size: 40, color: mutedText),
+                    ),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 75);
+                      if (picked != null) {
+                        setDialogState(() => receiptFile = File(picked.path));
+                      }
+                    } catch (e) {
+                      setDialogState(() => error = 'Gagal memilih foto dari galeri.');
+                    }
+                  },
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: const Text('Galeri'),
+                  style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final picked = await picker.pickImage(source: ImageSource.camera, maxWidth: 1280, imageQuality: 75);
+                      if (picked != null) {
+                        setDialogState(() => receiptFile = File(picked.path));
+                      }
+                    } catch (e) {
+                      setDialogState(() => error = 'Gagal mengambil foto dengan kamera.');
+                    }
+                  },
+                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                  label: const Text('Kamera'),
+                  style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
+                ),
+              ),
+              if (receiptFile != null) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => setDialogState(() => receiptFile = null),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Hapus'),
+                    style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFA64837), side: const BorderSide(color: Color(0xFFA64837)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
+                  ),
+                ),
+              ],
+            ]),
             if (error != null) ...[
               const SizedBox(height: 12),
               Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
@@ -1615,7 +1693,7 @@ class _FinancePageState extends State<FinancePage> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
-          ElevatedButton(onPressed: () {
+          ElevatedButton(onPressed: () async {
             final titleValue = titleController.text.trim();
             final rawValue = amountController.text.replaceAll('.', '').replaceAll(',', '').trim();
             final amount = int.tryParse(rawValue);
@@ -1626,6 +1704,23 @@ class _FinancePageState extends State<FinancePage> {
             if (amount == null || amount <= 0) {
               setDialogState(() => error = 'Nominal harus angka lebih dari 0.');
               return;
+            }
+            setDialogState(() => error = null);
+
+            String? receiptUrl;
+            if (receiptFile != null) {
+              setDialogState(() => error = 'Mengunggah foto bukti...');
+              final fileName = receiptFile!.path.split('/').last;
+              final bytes = await receiptFile!.readAsBytes();
+              receiptUrl = await SupabaseService.uploadReceipt(fileName, bytes);
+              if (receiptUrl == null) {
+                setDialogState(() => error = 'Gagal mengunggah foto bukti. Coba lagi.');
+                return;
+              }
+              // Delete old receipt if editing
+              if (initial?.receiptUrl != null) {
+                await SupabaseService.deleteReceipt(initial!.receiptUrl!);
+              }
             }
             setDialogState(() => error = null);
             Navigator.pop(dialogContext, true);
@@ -1646,6 +1741,7 @@ class _FinancePageState extends State<FinancePage> {
         isIncome ? Icons.payments_outlined : Icons.receipt_long_outlined,
         id: initial?.id,
         category: category,
+        receiptUrl: receiptFile != null ? await SupabaseService.uploadReceipt(receiptFile!.path.split('/').last, await receiptFile!.readAsBytes()) : initial?.receiptUrl,
       );
     }
     return null;
@@ -1710,6 +1806,41 @@ class _FinancePageState extends State<FinancePage> {
         Center(child: Text(item.amount, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: item.isIncome ? green : const Color(0xFFA64837)))),
         const SizedBox(height: 8),
         Center(child: Text(item.date, style: const TextStyle(fontSize: 12, color: mutedText))),
+        if (item.receiptUrl != null && item.receiptUrl!.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Center(
+            child: Column(children: [
+              const Text('Foto bukti', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: () => _showFullScreenImage(context, item.receiptUrl!),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    item.receiptUrl!,
+                    width: 200,
+                    height: 200,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 200,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        color: pageBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.image_outlined, size: 40, color: mutedText),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () => _showFullScreenImage(context, item.receiptUrl!),
+                child: const Text('Lihat penuh', style: TextStyle(fontSize: 12, color: green)),
+              ),
+            ]),
+          ),
+        ],
         const SizedBox(height: 20),
         Row(children: [
           Expanded(
@@ -1732,6 +1863,37 @@ class _FinancePageState extends State<FinancePage> {
         ]),
       ]),
     ));
+  }
+
+  void _showFullScreenImage(BuildContext context, String url) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(10),
+        child: Stack(children: [
+          InteractiveViewer(
+            child: Center(
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Center(
+                  child: Text('Gagal memuat gambar', style: TextStyle(color: Colors.white)),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 10,
+            right: 10,
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.white),
+              onPressed: () => Navigator.pop(dialogContext),
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -2171,7 +2333,34 @@ class TransactionTile extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 14),
     decoration: BoxDecoration(color: cardWhite, border: Border.all(color: softBorder.withValues(alpha:.7)), borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: const Color(0xFF1B2E25).withValues(alpha:.035), blurRadius: 12, offset: const Offset(0, 4))]),
     child: Row(children: [
-      Container(width: 40, height: 40, decoration: BoxDecoration(color: data.isIncome ? lightGreen : const Color(0xFFFDEEE9), shape: BoxShape.circle), child: Icon(data.icon, size: 20, color: data.isIncome ? green : const Color(0xFFA64837))),
+      data.receiptUrl != null && data.receiptUrl!.isNotEmpty
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                data.receiptUrl!,
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: data.isIncome ? lightGreen : const Color(0xFFFDEEE9),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(data.icon, size: 20, color: data.isIncome ? green : const Color(0xFFA64837)),
+                ),
+              ),
+            )
+          : Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: data.isIncome ? lightGreen : const Color(0xFFFDEEE9),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(data.icon, size: 20, color: data.isIncome ? green : const Color(0xFFA64837)),
+            ),
       const SizedBox(width: 12),
       Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(data.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: darkText)),

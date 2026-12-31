@@ -21,7 +21,9 @@ class TransactionData {
   final bool isIncome;
   final IconData icon;
   final String category;
-  TransactionData(this.title, this.date, this.amount, this.isIncome, this.icon, {this.id, this.category = 'Lainnya'});
+  /// URL foto bukti transaksi (Supabase Storage), null jika tidak ada.
+  final String? receiptUrl;
+  TransactionData(this.title, this.date, this.amount, this.isIncome, this.icon, {this.id, this.category = 'Lainnya', this.receiptUrl});
 }
 
 class ProfileData {

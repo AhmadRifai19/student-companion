@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
@@ -271,6 +272,7 @@ class SupabaseService {
         IconData(58822, fontFamily: 'MaterialIcons'),
         id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
         category: (item['category'] ?? 'Lainnya').toString(),
+        receiptUrl: (item['receipt_url'] ?? '').toString().isEmpty ? null : item['receipt_url'].toString(),
       );
     }).toList();
   }
@@ -285,6 +287,7 @@ class SupabaseService {
         'is_income': transaction.isIncome,
         'icon': transaction.icon.codePoint,
         'category': transaction.category.trim().isNotEmpty ? transaction.category.trim() : 'Lainnya',
+        'receipt_url': transaction.receiptUrl,
       });
       return true;
     } catch (e) {
@@ -303,6 +306,7 @@ class SupabaseService {
         'is_income': transaction.isIncome,
         'icon': transaction.icon.codePoint,
         'category': transaction.category.trim().isNotEmpty ? transaction.category.trim() : 'Lainnya',
+        'receipt_url': transaction.receiptUrl,
       }).eq('id', transaction.id!);
       return true;
     } catch (e) {
@@ -319,6 +323,43 @@ class SupabaseService {
     } catch (e) {
       debugPrint('SUPABASE TASK ERROR: $e');
       return false;
+    }
+  }
+
+  // ---------- Receipts (foto bukti transaksi) ----------
+
+  /// Mengunggah gambar bukti transaksi ke bucket "receipts" dan mengembalikan
+  /// URL publiknya. Mengembalikan null jika gagal.
+  static Future<String?> uploadReceipt(String fileName, Uint8List bytes) async {
+    if (!isConfigured || _supabaseClient == null) return null;
+    try {
+      final ext = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : 'jpg';
+      final path = 'transactions/${DateTime.now().millisecondsSinceEpoch}.$ext';
+      await _supabaseClient!.storage.from('receipts').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: 'image/$ext', upsert: true),
+          );
+      return _supabaseClient!.storage.from('receipts').getPublicUrl(path);
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
+      return null;
+    }
+  }
+
+  /// Menghapus gambar bukti transaksi berdasarkan URL publiknya.
+  static Future<void> deleteReceipt(String url) async {
+    if (!isConfigured || _supabaseClient == null) return;
+    try {
+      // URL publik: <url>/storage/v1/object/public/receipts/<path>
+      final uri = Uri.parse(url);
+      final segments = uri.pathSegments;
+      final bucketIndex = segments.indexOf('receipts');
+      if (bucketIndex == -1 || bucketIndex == segments.length - 1) return;
+      final path = segments.sublist(bucketIndex + 1).join('/');
+      await _supabaseClient!.storage.from('receipts').remove([path]);
+    } catch (e) {
+      debugPrint('SUPABASE TASK ERROR: $e');
     }
   }
 
