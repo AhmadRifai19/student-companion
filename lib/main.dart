@@ -299,7 +299,12 @@ class _HomePageState extends State<HomePage> {
     final double budgetUsedPercent = totalBudget > 0
         ? ((totalExpense / totalBudget) * 100).clamp(0.0, 100.0).toDouble()
         : 0.0;
-    final firstClass = classes.isNotEmpty ? classes.first : null;
+    final todayWeekday = DateTime.now().weekday; // 1=Senin … 7=Minggu
+    final todayClasses = classes
+        .where((c) => c.day == todayWeekday - 1)
+        .toList()
+        ..sort((a, b) => a.start.compareTo(b.start));
+    final firstClass = todayClasses.isNotEmpty ? todayClasses.first : null;
     final pendingTasks = tasks.where((task) => !task.isCompleted).toList();
     final upcomingTasks = pendingTasks.length > 2 ? pendingTasks.take(2).toList() : pendingTasks;
 
@@ -854,7 +859,10 @@ class _SchedulePageState extends State<SchedulePage> {
     final lecturerController = TextEditingController(text: initial?.lecturer ?? '');
     final startController = TextEditingController(text: initial?.start ?? '08:00');
     final endController = TextEditingController(text: initial?.end ?? '09:40');
+    int selectedDay = initial?.day ?? DateTime.now().weekday - 1;
+    if (selectedDay < 0 || selectedDay > 6) selectedDay = 0;
     String? error;
+    const dayLabels = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
     final result = await showDialog<ClassData>(
       context: context,
@@ -871,6 +879,24 @@ class _SchedulePageState extends State<SchedulePage> {
               const SizedBox(width: 10),
               Expanded(child: _DialogField(controller: endController, label: 'Selesai (JJ:MM)')),
             ]),
+            const SizedBox(height: 12),
+            const Text('Hari', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: darkText)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: List.generate(7, (index) {
+              final active = selectedDay == index;
+              return GestureDetector(
+                onTap: () => setDialogState(() => selectedDay = index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: active ? green : pageBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(dayLabels[index], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: active ? Colors.white : mutedText)),
+                ),
+              );
+            })),
             if (error != null) ...[
               const SizedBox(height: 12),
               Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
@@ -901,6 +927,7 @@ class _SchedulePageState extends State<SchedulePage> {
                 titleValue, roomController.text.trim().isEmpty ? 'Belum ditentukan' : roomController.text.trim(),
                 lecturerController.text.trim().isEmpty ? 'Dosen belum ditentukan' : lecturerController.text.trim(),
                 id: initial?.id,
+                day: selectedDay,
               ));
             },
             child: const Text('Simpan'),
@@ -987,7 +1014,11 @@ class _SchedulePageState extends State<SchedulePage> {
 
   @override
   Widget build(BuildContext context) {
-    final classes = schedule;
+    final selectedDate = DateTime.now().add(Duration(days: selectedDay));
+    // Saring kelas berdasarkan hari yang dipilih (weekday 1–7).
+    final filtered = schedule
+        .where((item) => item.day == (selectedDate.weekday - 1))
+        .toList();
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -1007,7 +1038,7 @@ class _SchedulePageState extends State<SchedulePage> {
           const SizedBox(height: 16),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Expanded(child: Text(_formatWeekHeader(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkText))),
-            Text('${classes.length} kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
+            Text('${filtered.length} kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
           ]),
           const SizedBox(height: 17),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: List.generate(7, (index) {
@@ -1034,13 +1065,19 @@ class _SchedulePageState extends State<SchedulePage> {
               padding: const EdgeInsets.only(top: 55),
               child: _OfflineFallback(message: loadError!, onRetry: _loadData),
             )
-          else if (classes.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 55),
-              child: _EmptyState(title: 'Tidak ada jadwal', subtitle: 'Belum ada kelas yang tercatat untuk hari ini. Tekan tombol + untuk menambahkan jadwal.', icon: Icons.event_available_outlined),
+          else if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 55),
+              child: _EmptyState(
+                title: 'Tidak ada jadwal',
+                subtitle: schedule.isEmpty
+                    ? 'Belum ada kelas yang tercatat. Tekan tombol + untuk menambahkan jadwal.'
+                    : 'Belum ada kelas untuk hari ini. Pilih hari lain atau tambahkan jadwal baru.',
+                icon: Icons.event_available_outlined,
+              ),
             )
           else
-            ...classes.map((item) => _TimelineClass(
+            ...filtered.map((item) => _TimelineClass(
               item: item,
               onMenu: (tapCtx) => _showClassPopupMenu(tapCtx, item),
             )),

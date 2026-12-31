@@ -10,7 +10,9 @@ class TaskData {
 class ClassData {
   final int? id;
   final String start, end, title, room, lecturer;
-  const ClassData(this.start, this.end, this.title, this.room, this.lecturer, {this.id});
+  /// Indeks hari 0–6 (0 = Senin … 6 = Minggu), dipakai untuk filter jadwal.
+  final int day;
+  const ClassData(this.start, this.end, this.title, this.room, this.lecturer, {this.id, this.day = 0});
 }
 
 class TransactionData {

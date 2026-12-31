@@ -195,8 +195,17 @@ class SupabaseService {
         (item['room'] ?? 'Belum ditentukan').toString(),
         (item['lecturer'] ?? 'Dosen belum ditentukan').toString(),
         id: item['id'] is int ? item['id'] as int : int.tryParse(item['id']?.toString() ?? ''),
+        day: _safeDay(item['day']),
       );
     }).toList();
+  }
+
+  /// Konversi nilai kolom `day` (0–6) secara aman; null atau nilai di luar
+  /// rentang dianggap hari 0 (Senin) supaya data lama tetap tampil.
+  static int _safeDay(dynamic value) {
+    final parsed = value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+    if (parsed == null || parsed < 0 || parsed > 6) return 0;
+    return parsed;
   }
 
   static Future<bool> addClass(ClassData classData) async {
@@ -208,6 +217,7 @@ class SupabaseService {
         'title': classData.title.trim().isNotEmpty ? classData.title.trim() : 'Mata Kuliah',
         'room': classData.room.trim().isNotEmpty ? classData.room.trim() : 'Belum ditentukan',
         'lecturer': classData.lecturer.trim().isNotEmpty ? classData.lecturer.trim() : 'Dosen belum ditentukan',
+        'day': _clampDay(classData.day),
       });
       return true;
     } catch (e) {
@@ -225,6 +235,7 @@ class SupabaseService {
         'title': classData.title.trim().isNotEmpty ? classData.title.trim() : 'Mata Kuliah',
         'room': classData.room.trim().isNotEmpty ? classData.room.trim() : 'Belum ditentukan',
         'lecturer': classData.lecturer.trim().isNotEmpty ? classData.lecturer.trim() : 'Dosen belum ditentukan',
+        'day': _clampDay(classData.day),
       }).eq('id', classData.id!);
       return true;
     } catch (e) {
@@ -232,6 +243,9 @@ class SupabaseService {
       return false;
     }
   }
+
+  /// Batasi nilai hari ke rentang 0–6 sebelum ditulis ke database.
+  static int _clampDay(int value) => value < 0 || value > 6 ? 0 : value;
 
   static Future<bool> deleteClass(int id) async {
     if (!isConfigured || _supabaseClient == null) return false;
