@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1586,6 +1587,8 @@ class _FinancePageState extends State<FinancePage> {
     String category = initial?.category ?? 'Lainnya';
     String? error;
     File? receiptFile;
+    Uint8List? receiptBytes;
+    String? finalReceiptUrl = initial?.receiptUrl;
     final picker = ImagePicker();
 
     final saved = await showDialog<bool>(
@@ -1627,14 +1630,19 @@ class _FinancePageState extends State<FinancePage> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: softBorder),
               ),
-              child: receiptFile != null
+              child: receiptBytes != null
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.file(receiptFile!, fit: BoxFit.cover, width: double.infinity),
+                      child: Image.memory(receiptBytes!, fit: BoxFit.cover, width: double.infinity),
                     )
-                  : const Center(
-                      child: Icon(Icons.image_outlined, size: 40, color: mutedText),
-                    ),
+                  : receiptFile != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(receiptFile!, fit: BoxFit.cover, width: double.infinity),
+                        )
+                      : const Center(
+                          child: Icon(Icons.image_outlined, size: 40, color: mutedText),
+                        ),
             ),
             const SizedBox(height: 10),
             Row(children: [
@@ -1644,6 +1652,8 @@ class _FinancePageState extends State<FinancePage> {
                     try {
                       final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 75);
                       if (picked != null) {
+                        final bytes = await picked.readAsBytes();
+                        setDialogState(() => receiptBytes = bytes);
                         setDialogState(() => receiptFile = File(picked.path));
                       }
                     } catch (e) {
@@ -1662,6 +1672,8 @@ class _FinancePageState extends State<FinancePage> {
                     try {
                       final picked = await picker.pickImage(source: ImageSource.camera, maxWidth: 1280, imageQuality: 75);
                       if (picked != null) {
+                        final bytes = await picked.readAsBytes();
+                        setDialogState(() => receiptBytes = bytes);
                         setDialogState(() => receiptFile = File(picked.path));
                       }
                     } catch (e) {
@@ -1713,6 +1725,7 @@ class _FinancePageState extends State<FinancePage> {
               final fileName = receiptFile!.path.split('/').last;
               final bytes = await receiptFile!.readAsBytes();
               receiptUrl = await SupabaseService.uploadReceipt(fileName, bytes);
+              if (!dialogContext.mounted) return;
               if (receiptUrl == null) {
                 setDialogState(() => error = 'Gagal mengunggah foto bukti. Coba lagi.');
                 return;
@@ -1720,8 +1733,10 @@ class _FinancePageState extends State<FinancePage> {
               // Delete old receipt if editing
               if (initial?.receiptUrl != null) {
                 await SupabaseService.deleteReceipt(initial!.receiptUrl!);
+                if (!dialogContext.mounted) return;
               }
             }
+            finalReceiptUrl = receiptUrl ?? initial?.receiptUrl;
             setDialogState(() => error = null);
             Navigator.pop(dialogContext, true);
           }, style: ElevatedButton.styleFrom(backgroundColor: green), child: const Text('Simpan')),
@@ -1741,7 +1756,7 @@ class _FinancePageState extends State<FinancePage> {
         isIncome ? Icons.payments_outlined : Icons.receipt_long_outlined,
         id: initial?.id,
         category: category,
-        receiptUrl: receiptFile != null ? await SupabaseService.uploadReceipt(receiptFile!.path.split('/').last, await receiptFile!.readAsBytes()) : initial?.receiptUrl,
+        receiptUrl: finalReceiptUrl,
       );
     }
     return null;
