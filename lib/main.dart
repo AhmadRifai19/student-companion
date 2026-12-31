@@ -1598,9 +1598,9 @@ class _FinancePageState extends State<FinancePage> {
         title: Text(initial == null ? 'Tambah Transaksi' : 'Edit Transaksi', style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: titleController, decoration: const InputDecoration(labelText: 'Nama transaksi', hintText: 'Contoh: Makan siang')),
+            TextField(controller: titleController, style: const TextStyle(color: darkText), decoration: const InputDecoration(labelText: 'Nama transaksi', hintText: 'Contoh: Makan siang', labelStyle: TextStyle(color: mutedText))),
             const SizedBox(height: 10),
-            TextField(controller: amountController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nominal (Rp)', hintText: '25000')),
+            TextField(controller: amountController, keyboardType: TextInputType.number, style: const TextStyle(color: darkText), decoration: const InputDecoration(labelText: 'Nominal (Rp)', hintText: '25000', labelStyle: TextStyle(color: mutedText))),
             const SizedBox(height: 14),
             Row(children: [
               Expanded(child: ChoiceChip(label: const Text('Pengeluaran'), selected: !isIncome, selectedColor: const Color(0xFFFDEEE9), onSelected: (_) => setDialogState(() => isIncome = false))),
@@ -1666,21 +1666,28 @@ class _FinancePageState extends State<FinancePage> {
             Row(children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () async {
-                    try {
-                      final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 75);
-                      if (picked != null) {
-                        final bytes = await picked.readAsBytes();
-                        if (!dialogContext.mounted) return;
-                        setDialogState(() {
-                          receiptBytes = bytes;
-                          receiptFile = File(picked.path);
-                        });
-                      }
-                    } catch (e) {
-                      setDialogState(() => error = 'Gagal memilih foto dari galeri.');
-                    }
-                  },
+                   onPressed: () async {
+                     try {
+                       final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 75);
+                       if (picked != null) {
+                         final bytes = await picked.readAsBytes();
+                         scheduleMicrotask(() {
+                           if (dialogContext.mounted) {
+                             setDialogState(() {
+                               receiptBytes = bytes;
+                               receiptFile = File(picked.path);
+                             });
+                           }
+                         });
+                       }
+                     } catch (e) {
+                       scheduleMicrotask(() {
+                         if (dialogContext.mounted) {
+                           setDialogState(() => error = 'Gagal memilih foto dari galeri.');
+                         }
+                       });
+                     }
+                   },
                   icon: const Icon(Icons.photo_library_outlined, size: 18),
                   label: const Text('Galeri'),
                   style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
@@ -1689,21 +1696,28 @@ class _FinancePageState extends State<FinancePage> {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () async {
-                    try {
-                      final picked = await picker.pickImage(source: ImageSource.camera, maxWidth: 1280, imageQuality: 75);
-                      if (picked != null) {
-                        final bytes = await picked.readAsBytes();
-                        if (!dialogContext.mounted) return;
-                        setDialogState(() {
-                          receiptBytes = bytes;
-                          receiptFile = File(picked.path);
-                        });
-                      }
-                    } catch (e) {
-                      setDialogState(() => error = 'Gagal mengambil foto dengan kamera.');
-                    }
-                  },
+                   onPressed: () async {
+                     try {
+                       final picked = await picker.pickImage(source: ImageSource.camera, maxWidth: 1280, imageQuality: 75);
+                       if (picked != null) {
+                         final bytes = await picked.readAsBytes();
+                         scheduleMicrotask(() {
+                           if (dialogContext.mounted) {
+                             setDialogState(() {
+                               receiptBytes = bytes;
+                               receiptFile = File(picked.path);
+                             });
+                           }
+                         });
+                       }
+                     } catch (e) {
+                       scheduleMicrotask(() {
+                         if (dialogContext.mounted) {
+                           setDialogState(() => error = 'Gagal mengambil foto dengan kamera.');
+                         }
+                       });
+                     }
+                   },
                   icon: const Icon(Icons.photo_camera_outlined, size: 18),
                   label: const Text('Kamera'),
                   style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: Color(0xFFB8CFC1)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
