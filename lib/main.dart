@@ -813,10 +813,10 @@ class _SchedulePageState extends State<SchedulePage> {
   }
 
   List<String> _weekdayShorts() {
-    final names = const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    final names = const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     final today = DateTime.now().weekday;
-    return List.generate(6, (i) {
-      final idx = ((today - 1 + i) % 7);
+    return List.generate(7, (i) {
+      final idx = (today + i - 1) % 7;
       return names[idx];
     });
   }
@@ -1010,13 +1010,13 @@ class _SchedulePageState extends State<SchedulePage> {
             Text('${classes.length} kelas', style: const TextStyle(fontSize: 11, color: mutedText)),
           ]),
           const SizedBox(height: 17),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(6, (index) {
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: List.generate(7, (index) {
             final active = selectedDay == index;
             return GestureDetector(
               onTap: () => setState(() => selectedDay = index),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 55, height: 38,
+                width: 45, height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: active ? green : cardWhite, borderRadius: BorderRadius.circular(20)),
                 child: Text(_weekdayShorts()[index], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : mutedText)),
@@ -1829,7 +1829,7 @@ class _FinancePageState extends State<FinancePage> {
     const SizedBox(height: 20),
     Row(children: [
       const Expanded(child: Text('Anggaran bulanan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText))),
-      IconButton(onPressed: () => _showBudgetDialog(), icon: const Icon(Icons.add, color: green, size: 22)),
+      InkWell(onTap: () => _showBudgetDialog(), borderRadius: BorderRadius.circular(12), child: Padding(padding: const EdgeInsets.all(6), child: const Icon(Icons.add, color: green, size: 22))),
     ]),
     const SizedBox(height: 12),
     if (budgets.isEmpty)
