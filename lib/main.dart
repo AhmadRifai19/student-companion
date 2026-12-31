@@ -1638,10 +1638,6 @@ class _FinancePageState extends State<FinancePage> {
                         fit: BoxFit.cover,
                         width: double.infinity,
                         errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
-                        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                          if (wasSynchronouslyLoaded || frame != null) return child;
-                          return const SizedBox(width: double.infinity, height: 120, child: Center(child: CircularProgressIndicator()));
-                        },
                       ),
                     )
                   : receiptFile != null
@@ -1652,10 +1648,6 @@ class _FinancePageState extends State<FinancePage> {
                             fit: BoxFit.cover,
                             width: double.infinity,
                             errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
-                            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                              if (wasSynchronouslyLoaded || frame != null) return child;
-                              return const SizedBox(width: double.infinity, height: 120, child: Center(child: CircularProgressIndicator()));
-                            },
                           ),
                         )
                       : const Center(
