@@ -1633,12 +1633,30 @@ class _FinancePageState extends State<FinancePage> {
               child: receiptBytes != null
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.memory(receiptBytes!, fit: BoxFit.cover, width: double.infinity),
+                      child: Image.memory(
+                        receiptBytes!,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
+                        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                          if (wasSynchronouslyLoaded || frame != null) return child;
+                          return const SizedBox(width: double.infinity, height: 120, child: Center(child: CircularProgressIndicator()));
+                        },
+                      ),
                     )
                   : receiptFile != null
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.file(receiptFile!, fit: BoxFit.cover, width: double.infinity),
+                          child: Image.file(
+                            receiptFile!,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
+                            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                              if (wasSynchronouslyLoaded || frame != null) return child;
+                              return const SizedBox(width: double.infinity, height: 120, child: Center(child: CircularProgressIndicator()));
+                            },
+                          ),
                         )
                       : const Center(
                           child: Icon(Icons.image_outlined, size: 40, color: mutedText),
