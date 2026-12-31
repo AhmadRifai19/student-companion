@@ -1631,27 +1631,36 @@ class _FinancePageState extends State<FinancePage> {
                 border: Border.all(color: softBorder),
               ),
               child: receiptBytes != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.memory(
-                        receiptBytes!,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
+                  ? SizedBox(
+                      height: 150,
+                      width: double.infinity,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.memory(
+                          receiptBytes!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
+                        ),
                       ),
                     )
                   : receiptFile != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.file(
-                            receiptFile!,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
+                      ? SizedBox(
+                          height: 150,
+                          width: double.infinity,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.file(
+                              receiptFile!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, err, stack) => const Center(child: Icon(Icons.error_outline, color: mutedText)),
+                            ),
                           ),
                         )
-                      : const Center(
-                          child: Icon(Icons.image_outlined, size: 40, color: mutedText),
+                      : const SizedBox(
+                          height: 120,
+                          child: Center(
+                            child: Icon(Icons.image_outlined, size: 40, color: mutedText),
+                          ),
                         ),
             ),
             const SizedBox(height: 10),
