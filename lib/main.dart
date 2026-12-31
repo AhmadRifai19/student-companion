@@ -1653,8 +1653,11 @@ class _FinancePageState extends State<FinancePage> {
                       final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 75);
                       if (picked != null) {
                         final bytes = await picked.readAsBytes();
-                        setDialogState(() => receiptBytes = bytes);
-                        setDialogState(() => receiptFile = File(picked.path));
+                        if (!dialogContext.mounted) return;
+                        setDialogState(() {
+                          receiptBytes = bytes;
+                          receiptFile = File(picked.path);
+                        });
                       }
                     } catch (e) {
                       setDialogState(() => error = 'Gagal memilih foto dari galeri.');
@@ -1673,8 +1676,11 @@ class _FinancePageState extends State<FinancePage> {
                       final picked = await picker.pickImage(source: ImageSource.camera, maxWidth: 1280, imageQuality: 75);
                       if (picked != null) {
                         final bytes = await picked.readAsBytes();
-                        setDialogState(() => receiptBytes = bytes);
-                        setDialogState(() => receiptFile = File(picked.path));
+                        if (!dialogContext.mounted) return;
+                        setDialogState(() {
+                          receiptBytes = bytes;
+                          receiptFile = File(picked.path);
+                        });
                       }
                     } catch (e) {
                       setDialogState(() => error = 'Gagal mengambil foto dengan kamera.');
