@@ -2418,46 +2418,63 @@ class _FinancePageState extends State<FinancePage> {
                   TextField(
                     controller: titleController,
                     style: const TextStyle(color: darkText),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Nama transaksi',
                       hintText: 'Contoh: Makan siang',
-                      labelStyle: TextStyle(color: mutedText),
+                      labelStyle: const TextStyle(color: mutedText),
+                      filled: true,
+                      fillColor: pageBg,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: amountController,
                     keyboardType: TextInputType.number,
                     style: const TextStyle(color: darkText),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Nominal (Rp)',
                       hintText: '25000',
-                      labelStyle: TextStyle(color: mutedText),
+                      labelStyle: const TextStyle(color: mutedText),
+                      filled: true,
+                      fillColor: pageBg,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Text('Pengeluaran'),
-                          selected: !isIncome,
-                          selectedColor: const Color(0xFFFDEEE9),
-                          onSelected: (_) =>
-                              setDialogState(() => isIncome = false),
-                        ),
+                  DropdownButtonFormField<String>(
+                    value: isIncome ? 'Pemasukan' : 'Pengeluaran',
+                    decoration: InputDecoration(
+                      labelText: 'Jenis transaksi',
+                      filled: true,
+                      fillColor: pageBg,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(11),
+                        borderSide: BorderSide.none,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Text('Pemasukan'),
-                          selected: isIncome,
-                          selectedColor: lightGreen,
-                          onSelected: (_) =>
-                              setDialogState(() => isIncome = true),
-                        ),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'Pengeluaran',
+                        child: Text('Pengeluaran'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Pemasukan',
+                        child: Text('Pemasukan'),
                       ),
                     ],
+                    onChanged: (v) => setDialogState(() {
+                      if (v == 'Pemasukan')
+                        isIncome = true;
+                      else
+                        isIncome = false;
+                    }),
                   ),
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
@@ -2502,9 +2519,9 @@ class _FinancePageState extends State<FinancePage> {
                     height: 120,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: pageBg,
+                      color: const Color(0xFFF4F7F6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: softBorder),
+                      border: Border.all(color: softBorder, width: 1.2),
                     ),
                     child: receiptBytes != null
                         ? SizedBox(
@@ -2570,17 +2587,15 @@ class _FinancePageState extends State<FinancePage> {
                               );
                               if (picked != null) {
                                 final bytes = await picked.readAsBytes();
-                                scheduleMicrotask(() {
-                                  if (dialogContext.mounted) {
-                                    setDialogState(() {
-                                      receiptBytes = bytes;
-                                      receiptFile = File(picked.path);
-                                      isProcessingReceipt = true;
-                                      aiProcessingMsg =
-                                          'AI sedang membaca struk...';
-                                    });
-                                  }
-                                });
+                                if (dialogContext.mounted) {
+                                  setDialogState(() {
+                                    receiptBytes = bytes;
+                                    receiptFile = File(picked.path);
+                                    isProcessingReceipt = true;
+                                    aiProcessingMsg =
+                                        'AI sedang membaca struk...';
+                                  });
+                                }
 
                                 final result =
                                     await GroqVisionService.extractTransactionFromReceipt(
@@ -2588,54 +2603,52 @@ class _FinancePageState extends State<FinancePage> {
                                       apiKey: groqApiKey,
                                       categoryOptions: _categoryOptions(),
                                     );
-                                scheduleMicrotask(() {
-                                  if (dialogContext.mounted) {
-                                    setDialogState(() {
-                                      if (result != null) {
-                                        if (result.containsKey('title') &&
-                                            titleController.text.isEmpty)
-                                          titleController.text = result['title']
-                                              .toString();
-                                        if (result.containsKey('amount') &&
-                                            amountController.text.isEmpty) {
-                                          final amt = double.tryParse(
-                                            result['amount'].toString(),
-                                          );
-                                          if (amt != null)
-                                            amountController.text = amt
-                                                .toInt()
-                                                .toString();
-                                        }
-                                        if (result.containsKey('category')) {
-                                          final rawCategory = result['category']
-                                              .toString()
-                                              .trim();
-                                          final opts = _categoryOptions();
-                                          category = opts.firstWhere(
-                                            (o) =>
-                                                o.toLowerCase() ==
-                                                rawCategory.toLowerCase(),
-                                            orElse: () {
-                                              for (final o in opts) {
-                                                final ol = o.toLowerCase(),
-                                                    rl = rawCategory
-                                                        .toLowerCase();
-                                                if (ol.contains(rl) ||
-                                                    rl.contains(ol))
-                                                  return o;
-                                              }
-                                              return 'Lainnya';
-                                            },
-                                          );
-                                        }
-                                        aiProcessingMsg = 'Auto-fill berhasil!';
-                                      } else {
-                                        aiProcessingMsg = 'AI tidak bisa membaca struk. (Pilihan manual)';
+                                if (dialogContext.mounted) {
+                                  setDialogState(() {
+                                    if (result != null) {
+                                      if (result.containsKey('title')) {
+                                        titleController.text = result['title']
+                                            .toString();
                                       }
-                                      isProcessingReceipt = false;
-                                    });
-                                  }
-                                });
+                                      if (result.containsKey('amount')) {
+                                        final amt = double.tryParse(
+                                          result['amount'].toString(),
+                                        );
+                                        if (amt != null)
+                                          amountController.text = amt
+                                              .toInt()
+                                              .toString();
+                                      }
+                                      if (result.containsKey('category')) {
+                                        final rawCategory = result['category']
+                                            .toString()
+                                            .trim();
+                                        final opts = _categoryOptions();
+                                        category = opts.firstWhere(
+                                          (o) =>
+                                              o.toLowerCase() ==
+                                              rawCategory.toLowerCase(),
+                                          orElse: () {
+                                            for (final o in opts) {
+                                              final ol = o.toLowerCase(),
+                                                  rl = rawCategory
+                                                      .toLowerCase();
+                                              if (ol.contains(rl) ||
+                                                  rl.contains(ol))
+                                                return o;
+                                            }
+                                            return 'Lainnya';
+                                          },
+                                        );
+                                      }
+                                      aiProcessingMsg = 'Auto-fill berhasil!';
+                                    } else {
+                                      aiProcessingMsg =
+                                          'AI tidak bisa membaca struk. (Pilihan manual)';
+                                    }
+                                    isProcessingReceipt = false;
+                                  });
+                                }
                               }
                             } catch (e) {
                               scheduleMicrotask(() {
@@ -2652,7 +2665,10 @@ class _FinancePageState extends State<FinancePage> {
                             Icons.photo_library_outlined,
                             size: 18,
                           ),
-                          label: const Text('Galeri'),
+                          label: const Text(
+                            'Galeri',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: green,
                             side: const BorderSide(color: Color(0xFFB8CFC1)),
@@ -2758,7 +2774,10 @@ class _FinancePageState extends State<FinancePage> {
                             Icons.photo_camera_outlined,
                             size: 18,
                           ),
-                          label: const Text('Kamera'),
+                          label: const Text(
+                            'Kamera',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: green,
                             side: const BorderSide(color: Color(0xFFB8CFC1)),
