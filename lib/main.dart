@@ -413,7 +413,7 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: 22),
               if (loading)
-                const _LoadingState()
+                const _HomeSkeletonLoader()
               else if (loadError != null)
                 _OfflineFallback(message: loadError!, onRetry: _loadData)
               else ...[
@@ -4449,6 +4449,45 @@ class TransactionTile extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _HomeSkeletonLoader extends StatelessWidget {
+  const _HomeSkeletonLoader();
+
+  Widget _buildBox(double height, double width, {double radius = 12}) =>
+      Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          color: softBorder.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _buildBox(154, double.infinity, radius: 24),
+        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [_buildBox(20, 120), _buildBox(14, 60)],
+        ),
+        const SizedBox(height: 12),
+        _buildBox(106, double.infinity, radius: 18),
+        const SizedBox(height: 25),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [_buildBox(20, 120), _buildBox(14, 60)],
+        ),
+        const SizedBox(height: 12),
+        _buildBox(80, double.infinity, radius: 17),
+        const SizedBox(height: 10),
+        _buildBox(80, double.infinity, radius: 17),
+      ],
+    );
+  }
 }
 
 class _LoadingState extends StatelessWidget {
