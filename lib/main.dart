@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'models/models.dart';
 import 'services/supabase_service.dart';
+import 'services/groq_vision_service.dart';
+
+// Ganti dengan API key Anda (untuk development). Production: gunakan env variable.
+const groqApiKey = 'GROQ_API_KEY_PLACEHOLDER';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1574,8 +1578,11 @@ class _FinancePageState extends State<FinancePage> {
   }
 
   List<String> _categoryOptions() {
+    const defaults = ['Makanan', 'Transportasi', 'Belanja', 'Lainnya'];
     final categories = budgets.map((b) => b.category).toList();
-    if (!categories.contains('Lainnya')) categories.add('Lainnya');
+    for (final d in defaults) {
+      if (!categories.contains(d)) categories.add(d);
+    }
     return categories;
   }
 
@@ -1590,11 +1597,14 @@ class _FinancePageState extends State<FinancePage> {
     Uint8List? receiptBytes;
     String? finalReceiptUrl = initial?.receiptUrl;
     final picker = ImagePicker();
+    bool isProcessingReceipt = false;
+    String? aiProcessingMsg;
 
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        backgroundColor: cardWhite,
         title: Text(initial == null ? 'Tambah Transaksi' : 'Edit Transaksi', style: const TextStyle(color: darkText, fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1668,6 +1678,7 @@ class _FinancePageState extends State<FinancePage> {
               Expanded(
                 child: OutlinedButton.icon(
                    onPressed: () async {
+                     if (isProcessingReceipt) return;
                      try {
                        final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 75);
                        if (picked != null) {
@@ -1677,6 +1688,35 @@ class _FinancePageState extends State<FinancePage> {
                              setDialogState(() {
                                receiptBytes = bytes;
                                receiptFile = File(picked.path);
+                               isProcessingReceipt = true;
+                               aiProcessingMsg = 'AI sedang membaca struk...';
+                             });
+                           }
+                         });
+
+                         final result = await GroqVisionService.extractTransactionFromReceipt(File(picked.path), apiKey: groqApiKey);
+                         scheduleMicrotask(() {
+                           if (dialogContext.mounted) {
+                             setDialogState(() {
+                               if (result != null) {
+                                 if (result.containsKey('title') && titleController.text.isEmpty) titleController.text = result['title'].toString();
+                                 if (result.containsKey('amount') && amountController.text.isEmpty) {
+                                   final amt = double.tryParse(result['amount'].toString());
+                                   if (amt != null) amountController.text = amt.toInt().toString();
+                                 }
+                                 if (result.containsKey('category')) {
+                                   final rawCategory = result['category'].toString().trim();
+                                   final opts = _categoryOptions();
+                                   category = opts.firstWhere(
+                                     (o) => o.toLowerCase() == rawCategory.toLowerCase(),
+                                     orElse: () => 'Lainnya',
+                                   );
+                                 }
+                                 aiProcessingMsg = 'Auto-fill berhasil!';
+                               } else {
+                                 aiProcessingMsg = 'AI tidak bisa membaca struk. (Pilihan manual)';
+                               }
+                               isProcessingReceipt = false;
                              });
                            }
                          });
@@ -1684,7 +1724,10 @@ class _FinancePageState extends State<FinancePage> {
                      } catch (e) {
                        scheduleMicrotask(() {
                          if (dialogContext.mounted) {
-                           setDialogState(() => error = 'Gagal memilih foto dari galeri.');
+                           setDialogState(() {
+                             isProcessingReceipt = false;
+                             error = 'Gagal memilih foto dari galeri.';
+                           });
                          }
                        });
                      }
@@ -1698,6 +1741,7 @@ class _FinancePageState extends State<FinancePage> {
               Expanded(
                 child: OutlinedButton.icon(
                    onPressed: () async {
+                     if (isProcessingReceipt) return;
                      try {
                        final picked = await picker.pickImage(source: ImageSource.camera, maxWidth: 1280, imageQuality: 75);
                        if (picked != null) {
@@ -1707,6 +1751,35 @@ class _FinancePageState extends State<FinancePage> {
                              setDialogState(() {
                                receiptBytes = bytes;
                                receiptFile = File(picked.path);
+                               isProcessingReceipt = true;
+                               aiProcessingMsg = 'AI sedang membaca struk...';
+                             });
+                           }
+                         });
+
+                         final result = await GroqVisionService.extractTransactionFromReceipt(File(picked.path), apiKey: groqApiKey);
+                         scheduleMicrotask(() {
+                           if (dialogContext.mounted) {
+                             setDialogState(() {
+                               if (result != null) {
+                                 if (result.containsKey('title') && titleController.text.isEmpty) titleController.text = result['title'].toString();
+                                 if (result.containsKey('amount') && amountController.text.isEmpty) {
+                                   final amt = double.tryParse(result['amount'].toString());
+                                   if (amt != null) amountController.text = amt.toInt().toString();
+                                 }
+                                 if (result.containsKey('category')) {
+                                   final rawCategory = result['category'].toString().trim();
+                                   final opts = _categoryOptions();
+                                   category = opts.firstWhere(
+                                     (o) => o.toLowerCase() == rawCategory.toLowerCase(),
+                                     orElse: () => 'Lainnya',
+                                   );
+                                 }
+                                 aiProcessingMsg = 'Auto-fill berhasil!';
+                               } else {
+                                 aiProcessingMsg = 'AI tidak bisa membaca struk. (Pilihan manual)';
+                               }
+                               isProcessingReceipt = false;
                              });
                            }
                          });
@@ -1714,7 +1787,10 @@ class _FinancePageState extends State<FinancePage> {
                      } catch (e) {
                        scheduleMicrotask(() {
                          if (dialogContext.mounted) {
-                           setDialogState(() => error = 'Gagal mengambil foto dengan kamera.');
+                           setDialogState(() {
+                             isProcessingReceipt = false;
+                             error = 'Gagal mengambil foto dengan kamera.';
+                           });
                          }
                        });
                      }
@@ -1736,6 +1812,14 @@ class _FinancePageState extends State<FinancePage> {
                 ),
               ],
             ]),
+            if (aiProcessingMsg != null) ...[
+              const SizedBox(height: 10),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                if (isProcessingReceipt)
+                  const Padding(padding: EdgeInsets.only(right: 6), child: SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))),
+                Text(aiProcessingMsg!, style: const TextStyle(fontSize: 12, color: mutedText)),
+              ]),
+            ],
             if (error != null) ...[
               const SizedBox(height: 12),
               Text(error!, style: const TextStyle(fontSize: 12, color: Color(0xFFA64837))),
@@ -1761,9 +1845,14 @@ class _FinancePageState extends State<FinancePage> {
             String? receiptUrl;
             if (receiptFile != null) {
               setDialogState(() => error = 'Mengunggah foto bukti...');
-              final fileName = receiptFile!.path.split('/').last;
-              final bytes = await receiptFile!.readAsBytes();
-              receiptUrl = await SupabaseService.uploadReceipt(fileName, bytes);
+              try {
+                final fileName = receiptFile!.path.split('/').last;
+                final bytes = await receiptFile!.readAsBytes();
+                receiptUrl = await SupabaseService.uploadReceipt(fileName, bytes);
+              } catch (e) {
+                receiptUrl = null;
+                print('Receipt upload error: $e');
+              }
               if (!dialogContext.mounted) return;
               if (receiptUrl == null) {
                 setDialogState(() => error = 'Gagal mengunggah foto bukti. Coba lagi.');
