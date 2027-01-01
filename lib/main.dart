@@ -3242,7 +3242,7 @@ class _FinancePageState extends State<FinancePage> {
       child: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.fromLTRB(19, 8, 19, 110),
+            padding: const EdgeInsets.fromLTRB(19, 8, 19, 90),
             children: [
               const Text(
                 'Keuangan',
@@ -3260,65 +3260,6 @@ class _FinancePageState extends State<FinancePage> {
                 style: const TextStyle(fontSize: 12, color: mutedText),
               ),
               const SizedBox(height: 18),
-              Container(
-                height: 42,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: cardWhite,
-                  border: Border.all(color: softBorder.withValues(alpha: .65)),
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF1B2E25).withValues(alpha: .035),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: List.generate(3, (index) {
-                    const labels = ['Transaksi', 'Statistik', 'Anggaran'];
-                    const icons = [
-                      Icons.receipt_long_outlined,
-                      Icons.pie_chart_outline,
-                      Icons.bar_chart_rounded,
-                    ];
-                    return Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() => section = index),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: section == index
-                                ? lightGreen
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                icons[index],
-                                size: 15,
-                                color: section == index ? green : mutedText,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                labels[index],
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: section == index ? green : mutedText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-              const SizedBox(height: 15),
               _FinanceSummaryCard(
                 totalIncome: totalIncome,
                 totalExpense: totalExpense,
@@ -3338,10 +3279,75 @@ class _FinancePageState extends State<FinancePage> {
                 ..._buildAnggaranSection(budgets, totalBudget, totalExpense),
             ],
           ),
+          // Floating pill-shaped bottom navigation
+          Positioned(
+            left: 19,
+            right: 19,
+            bottom: 16,
+            child: Container(
+              height: 56,
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: cardWhite,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF1B2E25).withValues(alpha: .08),
+                    blurRadius: 20,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: List.generate(3, (index) {
+                  const labels = ['Transaksi', 'Statistik', 'Anggaran'];
+                  const icons = [
+                    Icons.receipt_long_outlined,
+                    Icons.pie_chart_outline,
+                    Icons.bar_chart_rounded,
+                  ];
+                  final active = section == index;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => section = index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        decoration: BoxDecoration(
+                          color: active ? lightGreen : Colors.transparent,
+                          borderRadius: BorderRadius.circular(23),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              icons[index],
+                              size: 20,
+                              color: active ? green : mutedText,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              labels[index],
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: active
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: active ? green : mutedText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
           if (section == 0)
             Positioned(
               right: 20,
-              bottom: 22,
+              bottom: 85,
               child: FloatingActionButton(
                 onPressed: addTransaction,
                 backgroundColor: green,
