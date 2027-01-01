@@ -2515,62 +2515,120 @@ class _FinancePageState extends State<FinancePage> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Container(
-                    height: 120,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF4F7F6),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: softBorder, width: 1.2),
-                    ),
-                    child: receiptBytes != null
-                        ? SizedBox(
-                            height: 150,
-                            width: double.infinity,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.memory(
-                                receiptBytes!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, err, stack) =>
-                                    const Center(
-                                      child: Icon(
-                                        Icons.error_outline,
-                                        color: mutedText,
-                                      ),
-                                    ),
+                  // Preview container
+                  GestureDetector(
+                    onTap: () {
+                      if (receiptBytes == null && receiptFile == null) return;
+                      final imageWidget = receiptBytes != null
+                          ? Image.memory(
+                              receiptBytes!,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              height: double.infinity,
+                            )
+                          : Image.file(
+                              receiptFile!,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              height: double.infinity,
+                            );
+                      showDialog(
+                        context: dialogContext,
+                        barrierDismissible: true,
+                        barrierColor: Colors.black87,
+                        builder: (_) => Dialog(
+                          backgroundColor: Colors.transparent,
+                          insetPadding: const EdgeInsets.all(20),
+                          child: Stack(
+                            children: [
+                              Center(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: imageWidget,
+                                ),
                               ),
-                            ),
-                          )
-                        : receiptFile != null
-                        ? SizedBox(
-                            height: 150,
-                            width: double.infinity,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.file(
-                                receiptFile!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, err, stack) =>
-                                    const Center(
-                                      child: Icon(
-                                        Icons.error_outline,
-                                        color: mutedText,
-                                      ),
-                                    ),
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: IconButton(
+                                  onPressed: () => Navigator.pop(dialogContext),
+                                  icon: const Icon(
+                                    Icons.close,
+                                    color: Colors.white,
+                                    size: 28,
+                                  ),
+                                ),
                               ),
-                            ),
-                          )
-                        : const SizedBox(
-                            height: 120,
-                            child: Center(
-                              child: Icon(
-                                Icons.image_outlined,
-                                size: 40,
-                                color: mutedText,
-                              ),
-                            ),
+                            ],
                           ),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      height: 160,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4F7F6),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: softBorder, width: 1.2),
+                      ),
+                      child: receiptBytes != null
+                          ? Center(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.memory(
+                                  receiptBytes!,
+                                  fit: BoxFit.contain,
+                                  width: double.infinity,
+                                  height: 150,
+                                  errorBuilder: (context, err, stack) =>
+                                      const Center(
+                                        child: Icon(
+                                          Icons.error_outline,
+                                          color: mutedText,
+                                        ),
+                                      ),
+                                ),
+                              ),
+                            )
+                          : receiptFile != null
+                          ? Center(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.file(
+                                  receiptFile!,
+                                  fit: BoxFit.contain,
+                                  width: double.infinity,
+                                  height: 150,
+                                  errorBuilder: (context, err, stack) =>
+                                      const Center(
+                                        child: Icon(
+                                          Icons.error_outline,
+                                          color: mutedText,
+                                        ),
+                                      ),
+                                ),
+                              ),
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.image_outlined,
+                                  size: 36,
+                                  color: mutedText,
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Klik untuk melihat struk penuh',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: mutedText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Row(
