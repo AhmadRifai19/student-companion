@@ -5,7 +5,11 @@ import 'package:http/http.dart' as http;
 class GroqVisionService {
   static const String _url = 'https://api.groq.com/openai/v1/chat/completions';
 
-  static Future<Map<String, dynamic>?> extractTransactionFromReceipt(File imageFile, {required String apiKey}) async {
+  static Future<Map<String, dynamic>?> extractTransactionFromReceipt(
+    File imageFile, {
+    required String apiKey,
+    List<String> categoryOptions = const ['Makanan', 'Transportasi', 'Belanja', 'Lainnya'],
+  }) async {
     if (apiKey == 'GROQ_API_KEY_PLACEHOLDER' || apiKey.isEmpty) {
       print('Groq: API key kosong/placeholder, skip.');
       return null;
@@ -26,7 +30,7 @@ class GroqVisionService {
                 "type": "text",
                 "text": "Analisis struk ini dan ekstrak datanya dalam format JSON (tanpa markdown/teks lain). "
                     "Gunakan key: 'title' (nama toko/item), 'amount' (total uang, angka saja tanpa Rp atau titik), "
-                    "'category' (salah satu dari: Makanan, Transportasi, Belanja, Lainnya — tulis dengan huruf kapital di awal)."
+                    "'category' (pilih SATU kategori yang paling tepat dari daftar ini: ${categoryOptions.join(', ')} — tulis persis seperti di daftar)."
               },
               {
                 "type": "image_url",

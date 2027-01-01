@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Env file (contains API keys)
+.env
+
+# Env config file (contains API keys)
+assets/env.config
+!assets/env.config.example
