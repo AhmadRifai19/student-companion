@@ -2641,10 +2641,13 @@ class _FinancePageState extends State<FinancePage> {
                                           },
                                         );
                                       }
+                                      // Set isIncome berdasarkan kategori hasil AI
+                                      // Semua kategori default adalah pengeluaran
+                                      isIncome = false;
+
                                       aiProcessingMsg = 'Auto-fill berhasil!';
                                     } else {
-                                      aiProcessingMsg =
-                                          'AI tidak bisa membaca struk. (Pilihan manual)';
+                                      aiProcessingMsg = 'AI tidak bisa membaca struk. (Pilihan manual)';
                                     }
                                     isProcessingReceipt = false;
                                   });
