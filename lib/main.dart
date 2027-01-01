@@ -425,7 +425,7 @@ class _HomePageState extends State<HomePage> {
                     budgetUsedPercent: budgetUsedPercent,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 _HomeSectionHeading(
                   title: 'Jadwal Hari Ini',
                   action: 'Lihat jadwal',
@@ -436,7 +436,7 @@ class _HomePageState extends State<HomePage> {
                   onTap: widget.onSchedule,
                   child: _HomeTodayClassCard(item: firstClass),
                 ),
-                const SizedBox(height: 25),
+                const SizedBox(height: 24),
                 _HomeSectionHeading(
                   title: 'Tugas Terdekat',
                   action: 'Lihat semua',
@@ -449,7 +449,7 @@ class _HomePageState extends State<HomePage> {
                   const _HomeTaskAllCompleted()
                 else ...[
                   for (final task in upcomingTasks) ...[
-                    if (task != upcomingTasks.last) const SizedBox(height: 10),
+                    if (task != upcomingTasks.last) const SizedBox(height: 12),
                     _HomeTaskPreview(
                       item: task,
                       deadlineText: formatTaskDeadline(task),
@@ -732,7 +732,7 @@ class _HomeTodayClassCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.event_available_outlined, size: 40, color: mutedText),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               Text(
                 'Belum ada jadwal hari ini',
                 style: TextStyle(fontSize: 13, color: mutedText),
@@ -746,7 +746,7 @@ class _HomeTodayClassCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: cardWhite,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE8EFEB)),
         boxShadow: [
           BoxShadow(
@@ -874,10 +874,10 @@ class _HomeTaskPreview extends StatelessWidget {
         : green;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
       decoration: BoxDecoration(
         color: cardWhite,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE8EFEB)),
         boxShadow: [
           BoxShadow(
