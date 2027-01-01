@@ -4451,40 +4451,85 @@ class TransactionTile extends StatelessWidget {
   );
 }
 
-class _HomeSkeletonLoader extends StatelessWidget {
+class _HomeSkeletonLoader extends StatefulWidget {
   const _HomeSkeletonLoader();
 
-  Widget _buildBox(double height, double width, {double radius = 12}) =>
-      Container(
-        height: height,
-        width: width,
-        decoration: BoxDecoration(
-          color: softBorder.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(radius),
-        ),
-      );
+  @override
+  State<_HomeSkeletonLoader> createState() => _HomeSkeletonLoaderState();
+}
+
+class _HomeSkeletonLoaderState extends State<_HomeSkeletonLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shimmerController;
+  late final Animation<double> _shimmerAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+      lowerBound: -1.0,
+      upperBound: 2.0,
+    )..repeat();
+
+    _shimmerAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _shimmerController, curve: Curves.linear),
+    );
+  }
+
+  @override
+  void dispose() {
+    _shimmerController.dispose();
+    super.dispose();
+  }
+
+  Widget _shimmerBox(double height, double width, {double radius = 12}) {
+    return AnimatedBuilder(
+      animation: _shimmerController,
+      builder: (context, _) {
+        final pos = _shimmerController.value;
+        return Container(
+          height: height,
+          width: width,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(
+              begin: Alignment(pos - 0.5, 0.0),
+              end: Alignment(pos + 0.5, 0.0),
+              colors: [
+                softBorder.withValues(alpha: 0.4),
+                softBorder.withValues(alpha: 0.7),
+                softBorder.withValues(alpha: 0.4),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _buildBox(154, double.infinity, radius: 24),
+        _shimmerBox(154, double.infinity, radius: 24),
         const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [_buildBox(20, 120), _buildBox(14, 60)],
+          children: [_shimmerBox(20, 120), _shimmerBox(14, 60)],
         ),
         const SizedBox(height: 12),
-        _buildBox(106, double.infinity, radius: 18),
+        _shimmerBox(106, double.infinity, radius: 18),
         const SizedBox(height: 25),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [_buildBox(20, 120), _buildBox(14, 60)],
+          children: [_shimmerBox(20, 120), _shimmerBox(14, 60)],
         ),
         const SizedBox(height: 12),
-        _buildBox(80, double.infinity, radius: 17),
+        _shimmerBox(80, double.infinity, radius: 17),
         const SizedBox(height: 10),
-        _buildBox(80, double.infinity, radius: 17),
+        _shimmerBox(80, double.infinity, radius: 17),
       ],
     );
   }
