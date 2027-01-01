@@ -874,7 +874,7 @@ class _HomeTaskPreview extends StatelessWidget {
         : green;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      padding: const EdgeInsets.fromLTRB(15, 14, 14, 18),
       decoration: BoxDecoration(
         color: cardWhite,
         borderRadius: BorderRadius.circular(16),
@@ -890,91 +890,104 @@ class _HomeTaskPreview extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isCompleted ? green : const Color(0xFFF7FAF8),
-              border: Border.all(
-                color: isCompleted ? green : const Color(0xFF9AAFA4),
-                width: 1.5,
+          Padding(
+            padding: const EdgeInsets.only(left: 1),
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isCompleted ? green : Colors.white,
+                border: Border.all(
+                  color: isCompleted ? green : const Color(0xFFB9CDC3),
+                  width: 1.5,
+                ),
               ),
+              child: isCompleted
+                  ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
+                  : const Icon(
+                      Icons.check_rounded,
+                      size: 13,
+                      color: Colors.transparent,
+                    ),
             ),
-            child: isCompleted
-                ? const Icon(Icons.check, size: 13, color: Colors.white)
-                : const Icon(Icons.check, size: 13, color: Colors.transparent),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: darkText,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 5,
+                Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F6F3),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                    Expanded(
                       child: Text(
-                        item.course,
+                        item.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 10,
-                          color: mutedText,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: darkText,
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: priorityBg,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 11,
-                            color: priorityFg,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            deadlineText,
-                            style: TextStyle(
-                              fontSize: 10,
+                    if (deadlineText.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: priorityBg,
+                          borderRadius: BorderRadius.circular(11.5),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 11,
                               color: priorityFg,
-                              fontWeight: FontWeight.w600,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                deadlineText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: priorityFg,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F6F3),
+                    borderRadius: BorderRadius.circular(11.5),
+                  ),
+                  child: Text(
+                    item.course,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: mutedText,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
             ),
