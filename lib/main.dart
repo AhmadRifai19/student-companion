@@ -152,7 +152,7 @@ class _BottomNavigation extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 68,
+          height: 69, // Tab area (65) + top divider + bottom padding
           child: Row(
             children: List.generate(items.length, (index) {
               final active = selectedIndex == index;
@@ -165,12 +165,12 @@ class _BottomNavigation extends StatelessWidget {
                     children: [
                       const SizedBox(height: 5),
                       AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
+                        duration: const Duration(milliseconds: 200),
                         width: 56,
                         height: 30,
                         decoration: BoxDecoration(
                           color: active ? lightGreen : Colors.transparent,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(15),
                         ),
                         child: Icon(
                           item.icon,
@@ -178,7 +178,7 @@ class _BottomNavigation extends StatelessWidget {
                           color: active ? green : mutedText,
                         ),
                       ),
-                      const SizedBox(height: 7),
+                      const SizedBox(height: 9),
                       Text(
                         item.label,
                         style: TextStyle(
