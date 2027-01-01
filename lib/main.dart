@@ -449,7 +449,7 @@ class _HomePageState extends State<HomePage> {
                   const _HomeTaskAllCompleted()
                 else ...[
                   for (final task in upcomingTasks) ...[
-                    if (task != upcomingTasks.last) const SizedBox(height: 12),
+                    if (task != upcomingTasks.last) const SizedBox(height: 16),
                     _HomeTaskPreview(
                       item: task,
                       deadlineText: formatTaskDeadline(task),
@@ -463,11 +463,24 @@ class _HomePageState extends State<HomePage> {
           Positioned(
             right: 20,
             bottom: 22,
-            child: FloatingActionButton(
-              onPressed: widget.onAddTask,
-              backgroundColor: green,
-              elevation: 5,
-              child: const Icon(Icons.add, color: Colors.white, size: 25),
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: green,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: green.withValues(alpha: .35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: IconButton(
+                onPressed: widget.onAddTask,
+                icon: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
+              ),
             ),
           ),
         ],
@@ -507,152 +520,129 @@ class _HomeFinanceCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            right: -24,
-            top: -48,
-            child: Container(
-              width: 142,
-              height: 142,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: .07),
-                  width: 22,
-                ),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'TOTAL SALDO',
-                      style: TextStyle(
-                        color: Color(0xFFDDF3E8),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: .8,
-                      ),
-                    ),
-                    const SizedBox(height: 9),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        balanceText,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 23,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -.4,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Lihat keuangan',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 13,
-                            color: Colors.white,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                width: 126,
-                height: 119,
-                padding: const EdgeInsets.fromLTRB(14, 13, 10, 10),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .11),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: .10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'TOTAL SALDO',
+                  style: TextStyle(
+                    color: Color(0xFFDDF3E8),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: .8,
                   ),
-                  borderRadius: BorderRadius.circular(18),
                 ),
-                child: FittedBox(
+                const SizedBox(height: 6),
+                FittedBox(
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.topLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    balanceText,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.3,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Pengeluaran',
-                        style: TextStyle(
-                          color: Color(0xFFDDF3E8),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          expenseText,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        height: 1,
-                        color: Colors.white.withValues(alpha: .24),
-                      ),
-                      const SizedBox(height: 9),
-                      const Text(
-                        'Sisa Budget',
-                        style: TextStyle(
-                          color: Color(0xFFDDF3E8),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
                       Text(
-                        '${budgetUsedPercent > 0 ? (100 - budgetUsedPercent).toInt() : 0}%',
+                        'Lihat keuangan',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
                         ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 13,
+                        color: Colors.white,
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 131,
+            height: 119,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .11),
+              border: Border.all(color: Colors.white.withValues(alpha: .10)),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'Pengeluaran',
+                  style: TextStyle(
+                    color: Color(0xFFDDF3E8),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    expenseText,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 1,
+                  color: Colors.white.withValues(alpha: .24),
+                ),
+                const SizedBox(height: 7),
+                const Text(
+                  'Sisa Budget',
+                  style: TextStyle(
+                    color: Color(0xFFDDF3E8),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${budgetUsedPercent > 0 ? (100 - budgetUsedPercent).toInt() : 0}%',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -874,7 +864,7 @@ class _HomeTaskPreview extends StatelessWidget {
         : green;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(15, 14, 14, 18),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       decoration: BoxDecoration(
         color: cardWhite,
         borderRadius: BorderRadius.circular(16),
@@ -890,33 +880,26 @@ class _HomeTaskPreview extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 1),
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isCompleted ? green : Colors.white,
-                border: Border.all(
-                  color: isCompleted ? green : const Color(0xFFB9CDC3),
-                  width: 1.5,
-                ),
+          Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isCompleted ? green : Colors.white,
+              border: Border.all(
+                color: isCompleted ? green : const Color(0xFFB9CDC3),
+                width: 1.5,
               ),
-              child: isCompleted
-                  ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
-                  : const Icon(
-                      Icons.check_rounded,
-                      size: 13,
-                      color: Colors.transparent,
-                    ),
             ),
+            child: isCompleted
+                ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
+                : null,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   children: [
@@ -932,51 +915,36 @@ class _HomeTaskPreview extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (deadlineText.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: priorityBg,
-                          borderRadius: BorderRadius.circular(11.5),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.schedule_rounded,
-                              size: 11,
-                              color: priorityFg,
-                            ),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                deadlineText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: priorityFg,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: priorityBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        deadlineText,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: priorityFg,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 4.5,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF1F6F3),
-                    borderRadius: BorderRadius.circular(11.5),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     item.course,
