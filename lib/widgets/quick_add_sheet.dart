@@ -247,7 +247,7 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
       token = token.replaceAll('.', '');
     }
 
-    final value = double.tryParse(token);
+    var value = double.tryParse(token);
     if (value == null) return null;
     if (suffix == 'rb' || suffix == 'ribu' || suffix == 'k') value *= 1000;
     if (suffix == 'juta' || suffix == 'jt') value *= 1000000;
