@@ -679,12 +679,12 @@ class _HomeSectionHeading extends StatelessWidget {
       ),
       InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        hoverColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        splashColor: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: lightGreen.withValues(alpha: .5),
+        highlightColor: lightGreen.withValues(alpha: .3),
+        splashColor: lightGreen.withValues(alpha: .3),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
