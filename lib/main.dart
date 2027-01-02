@@ -9,7 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'models/models.dart';
 import 'services/supabase_service.dart';
 import 'services/groq_vision_service.dart';
-import 'pages/chat_ai_page.dart';
+import 'widgets/quick_add_sheet.dart';
 
 // API key dibaca dari file .env (lokal, tidak di-commit ke git).
 String get groqApiKey => dotenv.env['GROQ_API_KEY'] ?? '';
@@ -60,111 +60,9 @@ class _MainNavigationState extends State<MainNavigation> {
   final GlobalKey<_TasksPageState> _tasksKey = GlobalKey();
   final GlobalKey<_SchedulePageState> _scheduleKey = GlobalKey();
   final GlobalKey<_FinancePageState> _financeKey = GlobalKey();
-  final GlobalKey<State<ChatAIPage>> _chatKey = GlobalKey();
 
   void _showQuickAddSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: softBorder,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Tambah cepat',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: darkText,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Pilih jenis data yang ingin kamu tambahkan.',
-                style: TextStyle(fontSize: 13, color: mutedText),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickAddCard(
-                      icon: Icons.task_alt_rounded,
-                      title: 'Tambah tugas',
-                      color: green,
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _tasksKey.currentState?.addTask();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _QuickAddCard(
-                      icon: Icons.account_balance_wallet_rounded,
-                      title: 'Tambah transaksi',
-                      color: const Color(0xFF386783),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        setState(() => selectedIndex = 3);
-                        WidgetsBinding.instance.addPostFrameCallback(
-                          (_) => _financeKey.currentState?.addTransaction(),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _QuickAddCard(
-                      icon: Icons.calendar_today_rounded,
-                      title: 'Tambah jadwal',
-                      color: const Color(0xFF785407),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        setState(() => selectedIndex = 1);
-                        WidgetsBinding.instance.addPostFrameCallback(
-                          (_) => _scheduleKey.currentState?._showAddClassDialog(),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _QuickAddCard(
-                      icon: Icons.chat_bubble_rounded,
-                      title: 'Chat AI',
-                      color: const Color(0xFF6D28D9),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        setState(() => selectedIndex = 4);
-                        WidgetsBinding.instance.addPostFrameCallback(
-                          (_) => (_chatKey.currentState as dynamic?)?.focusInput(),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    showQuickAddSheet(context);
   }
 
   void showSettings() {
@@ -228,7 +126,6 @@ class _MainNavigationState extends State<MainNavigation> {
           SchedulePage(key: _scheduleKey),
           TasksPage(key: _tasksKey),
           FinancePage(key: _financeKey),
-          ChatAIPage(key: _chatKey, groqApiKey: groqApiKey),
         ],
       ),
       bottomNavigationBar: _BottomNavigation(
