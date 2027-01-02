@@ -449,12 +449,12 @@ class _HomePageState extends State<HomePage> {
                   const _HomeTaskAllCompleted()
                 else ...[
                   for (final task in upcomingTasks) ...[
-                    if (task != upcomingTasks.last) const SizedBox(height: 16),
                     _HomeTaskPreview(
                       item: task,
                       deadlineText: formatTaskDeadline(task),
                       isCompleted: task.isCompleted,
                     ),
+                    if (task != upcomingTasks.last) const SizedBox(height: 16),
                   ],
                 ],
               ],
