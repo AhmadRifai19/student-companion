@@ -711,18 +711,25 @@ class _HomeTodayClassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (item == null) {
       return Container(
-        padding: const EdgeInsets.all(14),
+        width: 360,
+        height: 106,
         decoration: BoxDecoration(
           color: cardWhite,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFE8EFEB)),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A1B2E25),
+              blurRadius: 16,
+              offset: Offset(0, 5),
+            ),
+          ],
         ),
         child: const Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.event_available_outlined, size: 40, color: mutedText),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Text(
                 'Belum ada jadwal hari ini',
                 style: TextStyle(fontSize: 13, color: mutedText),
@@ -733,105 +740,91 @@ class _HomeTodayClassCard extends StatelessWidget {
       );
     }
     return Container(
-      padding: const EdgeInsets.all(14),
+      width: 360,
+      height: 106,
       decoration: BoxDecoration(
         color: cardWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8EFEB)),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: darkText.withValues(alpha: .045),
+            color: Color(0x0A1B2E25),
             blurRadius: 16,
-            offset: const Offset(0, 5),
+            offset: Offset(0, 5),
           ),
         ],
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Container(
-            width: 78,
-            height: 78,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF3F7),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  item!.start,
-                  style: TextStyle(
-                    color: Color(0xFF386783),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 5),
-                Text(
-                  '— ${item!.end}',
-                  style: TextStyle(
-                    color: Color(0xFF386783),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  item!.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: darkText,
-                  ),
-                ),
-                SizedBox(height: 9),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      size: 15,
-                      color: mutedText,
+          Positioned(
+            left: 14,
+            top: 14,
+            child: Container(
+              width: 78,
+              height: 78,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE6F1F6),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    item!.start,
+                    style: const TextStyle(
+                      color: Color(0xFF386783),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
-                    SizedBox(width: 5),
-                    Text(
-                      item!.room,
-                      style: TextStyle(fontSize: 11, color: mutedText),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '— ${item!.end}',
+                    style: const TextStyle(
+                      color: Color(0xFF386783),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
                     ),
-                  ],
-                ),
-                SizedBox(height: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.circle, size: 6, color: Color(0xFF4C91B5)),
-                    SizedBox(width: 5),
-                    Text(
-                      'Kelas hari ini',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF386783),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 20,
-            color: Color(0xFF9AAFA4),
+          Positioned(
+            left: 107,
+            top: 17,
+            child: Text(
+              item!.title,
+              style: const TextStyle(
+                color: darkText,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const Positioned(
+            left: 107,
+            top: 47,
+            child: Icon(Icons.location_on_outlined, size: 15, color: mutedText),
+          ),
+          Positioned(
+            left: 129,
+            top: 47,
+            child: Text(
+              item!.room,
+              style: const TextStyle(color: mutedText, fontSize: 11),
+            ),
+          ),
+          const Positioned(
+            left: 107,
+            top: 71,
+            child: Text(
+              'Kelas hari ini',
+              style: TextStyle(
+                color: Color(0xFF386783),
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
         ],
       ),
@@ -864,100 +857,83 @@ class _HomeTaskPreview extends StatelessWidget {
         : green;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+      width: 360,
+      height: 82,
       decoration: BoxDecoration(
         color: cardWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8EFEB)),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: darkText.withValues(alpha: .04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: Color(0x0A1B2E25),
+            blurRadius: 16,
+            offset: Offset(0, 5),
           ),
         ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Stack(
         children: [
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isCompleted ? green : Colors.white,
-              border: Border.all(
-                color: isCompleted ? green : const Color(0xFFB9CDC3),
-                width: 1.5,
+          Positioned(
+            left: 15,
+            top: 17,
+            child: Icon(
+              isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+              size: 20,
+              color: isCompleted ? green : const Color(0xFF8EA99A),
+            ),
+          ),
+          Positioned(
+            left: 47,
+            top: 14,
+            child: Text(
+              item.title,
+              style: const TextStyle(
+                color: darkText,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            child: isCompleted
-                ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
-                : null,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: darkText,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: priorityBg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        deadlineText,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: priorityFg,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+          Positioned(
+            left: 47,
+            top: 43,
+            child: Container(
+              height: 23,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F6F3),
+                borderRadius: BorderRadius.circular(11.5),
+              ),
+              child: Text(
+                item.course,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                style: const TextStyle(
+                  color: mutedText,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F6F3),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    item.course,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: mutedText,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 15,
+            top: 43,
+            child: Container(
+              height: 23,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: priorityBg,
+                borderRadius: BorderRadius.circular(11.5),
+              ),
+              child: Text(
+                deadlineText,
+                style: TextStyle(
+                  color: priorityFg,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
+              ),
             ),
           ),
         ],
