@@ -161,20 +161,18 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
         reply = 'Tugas terdekatmu: Prototipe aplikasi (Pemrograman Mobile), '
             'deadline 30 Des, 17:00.';
       } else {
-        final amountMatch = RegExp(r'(\d[\d.,]*)').firstMatch(message);
-        final hasAmount = amountMatch != null;
+        final cleanAmount = _parseAmount(message);
+        final hasAmount = cleanAmount != null;
         final isTx = lower.contains('transaksi') ||
             lower.contains('belanja') ||
             lower.contains('makan') ||
             lower.contains('uang');
 
         if (hasAmount) {
-          final cleanAmount =
-              amountMatch.group(1)!.replaceAll(RegExp(r'[^0-9]'), '');
           parsed = _AICardData(
             kind: isTx ? 'transaction' : 'task',
             title: message.length > 40 ? message.substring(0, 40) : message,
-            amount: cleanAmount,
+            amount: cleanAmount!,
             category: isTx ? 'Makanan' : 'Lainnya',
           );
           reply = 'Saya siap mencatat ${isTx ? 'transaksi' : 'tugas'} ini:';
@@ -216,6 +214,61 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Mengubah teks bebas menjadi nominal rupiah murni (angka tanpa pemisah).
+  /// Mendukung: "25rb"/"25ribu"/"25k" → 25000, "2jt"/"2juta" → 2000000,
+  /// "15.000" → 15000, "Rp 25.000" → 25000, "25,5rb" → 25500.
+  String? _parseAmount(String message) {
+    final match = RegExp(
+      r'(?:rp\.?\s*)?(\d+(?:[.,]\d+)?(?:\s*(?:rb|ribu|k|juta|jt))?)',
+      caseSensitive: false,
+    ).firstMatch(message);
+    if (match == null) return null;
+
+    var token = match.group(1)!.toLowerCase();
+    var suffix = '';
+    for (final s in ['rb', 'ribu', 'juta', 'jt', 'k']) {
+      if (token.endsWith(s)) {
+        suffix = s;
+        token = token.substring(0, token.length - s.length);
+        break;
+      }
+    }
+    token = token.replaceAll(RegExp(r'[^0-9.,]'), '');
+    if (token.isEmpty) return null;
+
+    // Format Indonesia: "25.000" → 25000, "25,5" → 25.5
+    if (token.contains('.') && token.contains(',')) {
+      token = token.replaceAll('.', '').replaceAll(',', '.');
+    } else if (token.contains(',')) {
+      token = token.replaceAll(',', '.');
+    } else if (RegExp(r'\.\d{3}$').hasMatch(token)) {
+      token = token.replaceAll('.', '');
+    }
+
+    final value = double.tryParse(token);
+    if (value == null) return null;
+    if (suffix == 'rb' || suffix == 'ribu' || suffix == 'k') value *= 1000;
+    if (suffix == 'juta' || suffix == 'jt') value *= 1000000;
+
+    return value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toStringAsFixed(2);
+  }
+
+  /// Format angka murni menjadi rupiah dengan pemisah ribuan: 25000 → 25.000
+  String _formatAmount(String digits) {
+    final n = int.tryParse(digits);
+    if (n == null) return digits;
+    final s = n.toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      buf.write(s[i]);
+      final remaining = s.length - i - 1;
+      if (remaining > 0 && remaining % 3 == 0) buf.write('.');
+    }
+    return buf.toString();
   }
 
   Future<void> _saveCard() async {
@@ -331,11 +384,6 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Kartu AI (hasil parse data)
-                    if (_aiCard != null) ...[
-                      _buildAICard(),
-                      const SizedBox(height: 16),
-                    ],
                     // Pesan-pesan chat
                     for (final msg in _messages) ...[
                       _buildChatBubble(msg),
@@ -354,6 +402,11 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 8),
+                    ],
+                    // Kartu AI (hasil parse data) — di bawah pesan, sesuai Figma
+                    if (_aiCard != null) ...[
+                      _buildAICard(),
                       const SizedBox(height: 8),
                     ],
                   ],
@@ -583,7 +636,7 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
             _KVRow(label: 'Tgl', value: '02 Jan 2027'),
             const SizedBox(height: 8),
             if (isTx)
-              _KVRow(label: 'Nominal', value: 'Rp ${card.amount}'),
+              _KVRow(label: 'Nominal', value: 'Rp ${_formatAmount(card.amount)}'),
             const SizedBox(height: 14),
             Row(
               children: [
