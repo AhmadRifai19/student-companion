@@ -151,13 +151,18 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
       await Future.delayed(const Duration(milliseconds: 500));
       final lower = message.toLowerCase();
 
-      if (lower.contains('budget') || lower.contains('sisa')) {
+      // Jawaban cepat hanya di mode AI; mode Transaksi/Tugas/Catatan
+      // selalu membuat kartu tanpa memeriksa kata kunci.
+      if (_activeMode == 3 &&
+          (lower.contains('budget') || lower.contains('sisa'))) {
         reply = 'Sisa budgetmu saat ini 97% terpakai. '
             'Mau kutunjukkan rincian pengeluarannya?';
-      } else if (lower.contains('jadwal')) {
+      } else if (_activeMode == 3 && lower.contains('jadwal')) {
         reply = 'Jadwalmu besok: Pemrograman Mobile 08:00–10:30 di Lab 217. '
             'Ada kelas lain?';
-      } else if (lower.contains('tugas')) {
+      } else if (_activeMode == 3 &&
+          !lower.contains('catat') &&
+          lower.contains('tugas')) {
         reply = 'Tugas terdekatmu: Prototipe aplikasi (Pemrograman Mobile), '
             'deadline 30 Des, 17:00.';
       } else {
@@ -168,20 +173,53 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
             lower.contains('makan') ||
             lower.contains('uang');
 
-        if (hasAmount) {
+        // Jenis kartu & kategori ditentukan oleh mode aktif.
+        String kind;
+        String category;
+        switch (_activeMode) {
+          case 0: // Transaksi
+            kind = 'transaction';
+            category = 'Makanan';
+            break;
+          case 1: // Tugas
+            kind = 'task';
+            category = 'Lainnya';
+            break;
+          case 2: // Catatan
+            kind = 'note';
+            category = 'Catatan';
+            break;
+          default: {
+            // AI — deteksi otomatis dari isi pesan
+            if (lower.contains('catatan') ||
+                lower.contains('catat') ||
+                lower.contains('note')) {
+              kind = 'note';
+              category = 'Catatan';
+            } else if (isTx) {
+              kind = 'transaction';
+              category = 'Makanan';
+            } else {
+              kind = 'task';
+              category = 'Lainnya';
+            }
+          }
+        }
+
+        // Kartu dibuat tanpa nominal pun untuk tugas/catatan; hanya transaksi
+        // yang wajib menyebut nominal.
+        if (hasAmount || kind != 'transaction') {
           parsed = _AICardData(
-            kind: isTx ? 'transaction' : 'task',
+            kind: kind,
             title: message.length > 40 ? message.substring(0, 40) : message,
-            amount: cleanAmount!,
-            category: isTx ? 'Makanan' : 'Lainnya',
+            amount: cleanAmount ?? '0',
+            category: category,
           );
-          reply = 'Saya siap mencatat ${isTx ? 'transaksi' : 'tugas'} ini:';
+          reply = 'Saya siap mencatat ${_kindLabel(kind)} ini:';
           _cardTitle.text = parsed.title;
           _cardAmount.text = parsed.amount;
         } else {
-          reply = isTx
-              ? 'Sebutkan nominal transaksinya, misalnya "makan siang 25rb".'
-              : 'Sebutkan detail tugasnya, misalnya "laporan basis data".';
+          reply = _noAmountReply(kind);
         }
       }
     } else {
@@ -290,6 +328,10 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
           category: card.category,
         ),
       );
+    } else if (card.kind == 'note') {
+      saved = await SupabaseService.addTask(
+        TaskData(title, 'Catatan', '02 Jan 2027', 'Sedang'),
+      );
     } else {
       saved = await SupabaseService.addTask(
         TaskData(title, 'Umum', '02 Jan 2027', 'Sedang'),
@@ -301,11 +343,16 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
       _aiCard = null;
       _editingCard = false;
     });
+    final dest = card.kind == 'transaction'
+        ? 'Keuangan'
+        : card.kind == 'note'
+            ? 'Catatan'
+            : 'Tugas';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           saved
-              ? 'Berhasil disimpan ke ${card.kind == 'transaction' ? 'Keuangan' : 'Tugas'}.'
+              ? 'Berhasil disimpan ke $dest.'
               : 'Gagal menyimpan — database belum terhubung.',
         ),
         behavior: SnackBarBehavior.floating,
@@ -414,7 +461,7 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
               ),
             ),
             // Input bar
-            _buildInputBar(),
+            _buildInputBar(context),
           ],
         ),
       ),
@@ -530,7 +577,12 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
   Widget _buildAICard() {
     final card = _aiCard!;
     final isTx = card.kind == 'transaction';
-    final theme = isTx ? const Color(0xFF386783) : green;
+    final isNote = card.kind == 'note';
+    final theme = isTx
+        ? const Color(0xFF386783)
+        : isNote
+            ? const Color(0xFF8A6D3B)
+            : green;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -558,7 +610,11 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  isTx ? Icons.restaurant_rounded : Icons.task_alt_rounded,
+                  isTx
+                      ? Icons.restaurant_rounded
+                      : isNote
+                          ? Icons.sticky_note_2_rounded
+                          : Icons.task_alt_rounded,
                   size: 18,
                   color: theme,
                 ),
@@ -569,7 +625,11 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isTx ? 'Transaksi terdeteksi' : 'Tugas terdeteksi',
+                      isTx
+                          ? 'Transaksi terdeteksi'
+                          : isNote
+                              ? 'Catatan terdeteksi'
+                              : 'Tugas terdeteksi',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -686,9 +746,12 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
         ),
       );
 
-  Widget _buildInputBar() {
+  Widget _buildInputBar(BuildContext context) {
+    // Padding bawah mengikuti tinggi keyboard sehingga bar input
+    // tetap terlihat (tidak tertutup) saat keyboard terbuka.
+    final kbBottom = MediaQuery.viewInsetsOf(context).bottom;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + kbBottom),
       decoration: const BoxDecoration(
         color: cardWhite,
         border: Border(top: BorderSide(color: softBorder)),
@@ -732,7 +795,7 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
                   controller: _inputController,
                   style: const TextStyle(fontSize: 13, color: darkText),
                   decoration: InputDecoration(
-                    hintText: 'Ketik transaksi, tugas, atau tanya…',
+                    hintText: _placeholderFor(_activeMode),
                     hintStyle: const TextStyle(fontSize: 13, color: mutedText),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -762,6 +825,46 @@ class _QuickAddAiSheetState extends State<_QuickAddAiSheet> {
         ),
       ),
     );
+  }
+
+  /// Placeholder teks input sesuai mode aktif.
+  String _placeholderFor(int mode) {
+    switch (mode) {
+      case 0: // Transaksi
+        return 'Contoh: makan siang 25rb…';
+      case 1: // Tugas
+        return 'Contoh: laporan basis data…';
+      case 2: // Catatan
+        return 'Tulis catatan baru…';
+      default: // AI
+        return 'Tanya apa saja…';
+    }
+  }
+
+  /// Label ramah untuk jenis kartu.
+  String _kindLabel(String kind) {
+    switch (kind) {
+      case 'transaction':
+        return 'transaksi';
+      case 'task':
+        return 'tugas';
+      case 'note':
+        return 'catatan';
+      default:
+        return 'data';
+    }
+  }
+
+  /// Pesan balasan saat belum ada nominal, sesuai jenis kartu.
+  String _noAmountReply(String kind) {
+    switch (kind) {
+      case 'transaction':
+        return 'Sebutkan nominal transaksinya, misalnya "makan siang 25rb".';
+      case 'task':
+        return 'Sebutkan detail tugasnya, misalnya "laporan basis data".';
+      default:
+        return 'Tulis isi catatannya, misalnya "ide presentasi tugas akhir".';
+    }
   }
 
   bool _messageLooksLikeCommand(String text) {
